@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ReelFeels</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#f3f1fb;--card:#fff;--ink:#241b3a;--mute:#6b6385;--line:#dcd7ee;--pos:#f0a202;--neg:#3f6fd8;--hi:#5b2a86;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1b1430;--card:#281f42;--ink:#f1edff;--mute:#aaa0c8;--line:#41365f;--hi:#c9a2f2;--on:#1b1430;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#1b1430;--card:#281f42;--ink:#f1edff;--mute:#aaa0c8;--line:#41365f;--hi:#c9a2f2;--on:#1b1430;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}h1,h2,h3{font-family:'Bricolage Grotesque',sans-serif;line-height:1.15;margin:.6em 0 .4em}h1{font-size:2.4rem;margin:0}
+nav,.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+button,input,textarea,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 12px}
+button{cursor:pointer}button.on,.main{background:var(--hi);color:var(--on);border-color:var(--hi)}
+.p.on{background:var(--pos);border-color:var(--pos);color:#241b3a}.n.on{background:var(--neg);border-color:var(--neg);color:#fff}
+input:not([type=range]):not([type=checkbox]),textarea{width:100%}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:10px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.m{color:var(--mute);font-size:.9rem}
+.score{font:800 1.5rem 'Bricolage Grotesque',sans-serif}
+label.s{display:grid;grid-template-columns:8.5em 1fr 2em;gap:8px;align-items:center;margin:6px 0}input[type=range]{accent-color:var(--hi);width:100%}
+.meter{display:flex;height:10px;border-radius:9px;overflow:hidden;background:var(--line);margin:8px 0}
+.auth-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+@media(max-width:520px){.auth-grid{grid-template-columns:1fr}}
+</style></head><body><main id="app"></main>
+<script>
+const SUPABASE_URL = 'https://jnuaryyzulxwlknjifva.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_G9rK1ls_IgXOzATCPyUIaw_WL9mnWXJ';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const CATS = ['Plot', 'Special effects', 'Action scenes', 'Acting', 'Music & sound'];
+const POS = ['😄 Joy', '🤩 Awe', '🥰 Warmth', '😂 Laughter', '⚡ Thrill', '🌱 Hope'];
+const NEG = ['😢 Sadness', '😱 Fear', '😡 Anger', '😴 Boredom', '😞 Disappointment', '😬 Tension'];
+
+let titles = {};
+let allRatings = []; // { user_id, title_id, scores, emotions }
+let allComments = []; // { id, user_id, author_email, title_id, body, contains_spoiler, created_at }
+let myWatchlist = new Set();
+let sessionUser = null;
+let view = 'home', cur = null, filter = 'All', sort = '', draft = null, q = '';
+let note = 'Connecting to Supabase…';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const avg = a => a.length ? a.reduce((x, y) => x + Number(y), 0) / a.length : null;
+const overall = r => avg(Object.values(r.scores || {}));
+const titleRatings = id => allRatings.filter(r => r.title_id === id);
+const score = (id, c) => avg(titleRatings(id).map(r => c ? r.scores?.[c] : overall(r)).filter(v => v != null));
+const fmt = v => v == null ? '–' : v.toFixed(1);
+const myRatingFor = id => sessionUser ? allRatings.find(r => r.user_id === sessionUser.id && r.title_id === id) : null;
+
+function who(r) {
+  if (sessionUser && r.user_id === sessionUser.id) return 'You';
+  if (r.author_email) return r.author_email.split('@')[0];
+  return 'Member';
+}
+
+function meter(rs) {
+  let p = 0, n = 0;
+  rs.forEach(r => (r.emotions || []).forEach(e => POS.includes(e) ? p++ : n++));
+  if (!p && !n) return '';
+  return `<div class="meter" role="img" aria-label="${p} positive, ${n} negative"><i style="flex:${p};background:var(--pos)"></i><i style="flex:${n};background:var(--neg)"></i></div><div class="m">${Math.round(100 * p / (p + n))}% positive feelings</div>`;
+}
+
+function card(id, extra = '') {
+  const t = titles[id];
+  if (!t) return '';
+  return `<div class="card" data-open="${esc(id)}" tabindex="0" role="button"><div class="row"><div><b>${esc(t.name)}</b><div class="m">${esc(t.type)} ${extra}</div></div><span class="score">${fmt(score(id))}</span></div>${meter(titleRatings(id))}</div>`;
+}
+
+function authBox() {
+  if (sessionUser) {
+    return `<div class="card row"><div><b>Signed in</b><div class="m">${esc(sessionUser.email)}</div></div><button data-act="signout">Sign out</button></div>`;
+  }
+  return `<div class="card"><h3>Sign in or create an account</h3><p class="m">Sign in with email to save ratings, emotions, watchlists, and comments.</p>
+    <div class="auth-grid"><input id="auth-email" type="email" placeholder="you@example.com"><input id="auth-pass" type="password" placeholder="Password (6+ chars)"></div>
+    <div class="chips"><button class="main" data-act="signin">Sign in</button><button data-act="signup">Create account</button><span id="auth-msg" class="m"></span></div></div>`;
+}
+
+function home() {
+  const ids = Object.keys(titles).filter(i => (filter == 'All' || titles[i].type == filter) && titles[i].name.toLowerCase().includes(q.toLowerCase()));
+  return `<input id="q" placeholder="Search titles" value="${esc(q)}"><div class="chips">${['All', 'Movie', 'TV'].map(f => `<button data-f="${f}" class="${f == filter ? 'on' : ''}">${f}</button>`).join('')}<button data-act="random">🎲 Surprise me</button></div>${ids.map(i => card(i)).join('') || '<p class="m">No match. Add it below.</p>'}<div class="card"><h3>Add a title</h3><input id="newname" placeholder="Name" maxlength="80"><div class="chips"><select id="newtype"><option>Movie</option><option>TV</option></select><button class="main" data-act="add">Add title</button></div></div>`;
+}
+
+function top_() {
+  const list = type => {
+    const ids = Object.keys(titles).filter(i => titles[i].type == type && score(i, sort) != null).sort((a, b) => score(b, sort) - score(a, sort)).slice(0, 10);
+    return ids.map((i, n) => card(i, `· #${n + 1}${sort ? ', ' + sort + ' ' + fmt(score(i, sort)) : ''}`)).join('') || '<p class="m">No ratings yet. Rate something to start this chart.</p>';
+  };
+  return `<div class="chips">${['', ...CATS].map(c => `<button data-sort="${c}" class="${c == sort ? 'on' : ''}">${c || 'Overall'}</button>`).join('')}</div><h2>Top movies</h2>${list('Movie')}<h2>Top TV shows</h2>${list('TV')}`;
+}
+
+function mineView() {
+  if (!sessionUser) {
+    return `<div class="card"><p class="m">Sign in above to view and save your personal diary, feelings, and watchlist.</p></div>`;
+  }
+  const mineRs = allRatings.filter(r => r.user_id === sessionUser.id && titles[r.title_id]);
+  const counts = {};
+  mineRs.forEach(r => (r.emotions || []).forEach(e => counts[e] = (counts[e] || 0) + 1));
+  return `<h2>Your feelings so far</h2>${meter(mineRs)}<div class="chips">${Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([e, n]) => `<span class="card">${esc(e)} × ${n}</span>`).join('') || '<span class="m">Rate a title to see them.</span>'}</div><h2>Watchlist</h2>${[...myWatchlist].filter(i => titles[i]).map(i => card(i)).join('') || '<p class="m">Nothing saved yet.</p>'}<h2>Rated by you</h2>${mineRs.map(r => card(r.title_id)).join('') || '<p class="m">No ratings yet.</p>'}`;
+}
+
+function detail() {
+  const t = titles[cur];
+  if (!t) { view = 'home'; cur = null; return home(); }
+  const rs = titleRatings(cur);
+  const saved = myWatchlist.has(cur);
+  const msgs = allComments.filter(m => m.title_id === cur).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  return `<button data-view="home">Back</button><h2>${esc(t.name)}</h2><button data-act="watch">${saved ? '✓ On watchlist' : '+ Watchlist'}</button>
+<div class="card"><h3>Everyone’s scores (${rs.length})</h3>${['', ...CATS].map(c => `<div class="row"><span>${c || 'Overall'}</span><b>${fmt(score(cur, c))}</b></div>`).join('')}${meter(rs)}</div>
+<div class="card"><h3>Your rating</h3>${CATS.map(c => `<label class="s"><span>${c}</span><input type="range" min="1" max="10" value="${draft.scores[c] || 5}" data-cat="${c}"><b>${draft.scores[c] || '–'}</b></label>`).join('')}<p class="m">Untouched sliders aren’t counted.</p>
+<h3>How did it make you feel?</h3><div class="chips">${POS.map(e => `<button class="p ${draft.emotions.includes(e) ? 'on' : ''}" data-e="${e}">${e}</button>`).join('')}</div><div class="chips">${NEG.map(e => `<button class="n ${draft.emotions.includes(e) ? 'on' : ''}" data-e="${e}">${e}</button>`).join('')}</div>
+<button class="main" data-act="save">Save rating</button> <span id="saved" class="m"></span></div>
+<h3>Discussion</h3>${msgs.map(m => `<div class="card"><b>${esc(who(m))}</b>${m.contains_spoiler ? `<details><summary>Spoiler, tap to read</summary>${esc(m.body)}</details>` : `<div>${esc(m.body)}</div>`}</div>`).join('') || '<p class="m">No comments yet. Say what you thought.</p>'}
+<textarea id="msg" rows="3" maxlength="600" placeholder="What did you think?"></textarea><div class="row"><label><input type="checkbox" id="sp"> Contains spoilers</label><button class="main" data-act="post">Post</button></div>`;
+}
+
+function render() {
+  const keep = {};
+  ['msg', 'newname', 'auth-email'].forEach(i => { const e = $('#' + i); if (e) keep[i] = e.value; });
+  $('#app').innerHTML = `<h1>ReelFeels</h1><div class="m">${esc(note)}</div>${authBox()}<nav>${[['home', 'Browse'], ['top', 'Top charts'], ['mine', 'My diary']].map(([v, l]) => `<button data-view="${v}" class="${v == view ? 'on' : ''}">${l}</button>`).join('')}</nav>${view == 'home' ? home() : view == 'top' ? top_() : view == 'mine' ? mineView() : detail()}`;
+  ['msg', 'newname', 'auth-email'].forEach(i => { const e = $('#' + i); if (e && keep[i]) e.value = keep[i]; });
+}
+
+function open_(id) {
+  cur = id;
+  view = 'detail';
+  const r = myRatingFor(id);
+  draft = { scores: { ...(r?.scores || {}) }, emotions: [...(r?.emotions || [])] };
+  render();
+  scrollTo(0, 0);
+}
+
+async function loadAllData() {
+  const [tRes, rRes, cRes] = await Promise.all([
+    sb.from('titles').select('id, name, type').order('created_at', { ascending: true }),
+    sb.from('ratings').select('user_id, title_id, scores, emotions'),
+    sb.from('comments').select('id, user_id, author_email, title_id, body, contains_spoiler, created_at').order('created_at', { ascending: true })
+  ]);
+  if (tRes.error) { note = 'Database error: ' + tRes.error.message; render(); return; }
+  titles = {};
+  (tRes.data || []).forEach(x => { titles[x.id] = { name: x.name, type: x.type }; });
+  allRatings = rRes.data || [];
+  allComments = cRes.data || [];
+
+  myWatchlist = new Set();
+  if (sessionUser) {
+    const wRes = await sb.from('watchlist').select('title_id').eq('user_id', sessionUser.id);
+    if (!wRes.error && wRes.data) wRes.data.forEach(x => myWatchlist.add(x.title_id));
+  }
+  note = sessionUser ? `Signed in as ${sessionUser.email} — synced with Supabase.` : 'Browse freely, or sign in above to save your ratings and comments.';
+  render();
+}
+
+function requireAuth(msgEl) {
+  if (sessionUser) return true;
+  if (msgEl) msgEl.textContent = 'Please sign in first.';
+  else alert('Please sign in with email first.');
+  return false;
+}
+
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-view],[data-open],[data-f],[data-sort],[data-e],[data-act]');
+  if (!el) return;
+  const d = el.dataset;
+
+  if (d.view) { view = d.view; cur = null; render(); }
+  else if (d.open) open_(d.open);
+  else if (d.f) { filter = d.f; render(); }
+  else if ('sort' in d) { sort = d.sort; render(); }
+  else if (d.e) {
+    const i = draft.emotions.indexOf(d.e);
+    i < 0 ? draft.emotions.push(d.e) : draft.emotions.splice(i, 1);
+    el.classList.toggle('on');
+  }
+  else if (d.act == 'signin' || d.act == 'signup') {
+    const email = ($('#auth-email')?.value || '').trim();
+    const password = $('#auth-pass')?.value || '';
+    const msg = $('#auth-msg');
+    if (!email || password.length < 6) { if (msg) msg.textContent = 'Enter email and a 6+ char password.'; return; }
+    if (msg) msg.textContent = 'Working…';
+    const res = d.act == 'signin'
+      ? await sb.auth.signInWithPassword({ email, password })
+      : await sb.auth.signUp({ email, password });
+    if (res.error) { if (msg) msg.textContent = res.error.message; return; }
+    if (d.act == 'signup' && !res.data.session) {
+      if (msg) msg.textContent = 'Check your email to confirm your account, then sign in.';
+    }
+  }
+  else if (d.act == 'signout') {
+    await sb.auth.signOut();
+  }
+  else if (d.act == 'random') {
+    const ratedIds = new Set(sessionUser ? allRatings.filter(r => r.user_id === sessionUser.id).map(r => r.title_id) : []);
+    const k = Object.keys(titles).filter(i => !ratedIds.has(i));
+    if (k.length) open_(k[Math.random() * k.length | 0]);
+  }
+  else if (d.act == 'watch') {
+    if (!requireAuth()) return;
+    if (myWatchlist.has(cur)) {
+      const { error } = await sb.from('watchlist').delete().eq('user_id', sessionUser.id).eq('title_id', cur);
+      if (!error) myWatchlist.delete(cur);
+    } else {
+      const { error } = await sb.from('watchlist').insert({ user_id: sessionUser.id, title_id: cur });
+      if (!error) myWatchlist.add(cur);
+    }
+    render();
+  }
+  else if (d.act == 'save') {
+    const status = $('#saved');
+    if (!requireAuth(status)) return;
+    if (!Object.keys(draft.scores).length) { if (status) status.textContent = 'Move at least one slider first.'; return; }
+    const payload = { user_id: sessionUser.id, title_id: cur, scores: { ...draft.scores }, emotions: [...draft.emotions], updated_at: new Date().toISOString() };
+    const { error } = await sb.from('ratings').upsert(payload, { onConflict: 'user_id,title_id' });
+    if (error) { if (status) status.textContent = 'Error: ' + error.message; return; }
+    await loadAllData();
+    open_(cur);
+    if ($('#saved')) $('#saved').textContent = 'Rating saved!';
+  }
+  else if (d.act == 'post') {
+    if (!requireAuth()) return;
+    const x = ($('#msg')?.value || '').trim();
+    const sp = !!$('#sp')?.checked;
+    if (!x) return;
+    const { error } = await sb.from('comments').insert({ user_id: sessionUser.id, author_email: sessionUser.email, title_id: cur, body: x, contains_spoiler: sp });
+    if (error) { alert('Could not post comment: ' + error.message); return; }
+    if ($('#msg')) $('#msg').value = '';
+    await loadAllData();
+  }
+  else if (d.act == 'add') {
+    if (!requireAuth()) return;
+    const name = ($('#newname')?.value || '').trim();
+    const type = $('#newtype')?.value || 'Movie';
+    if (!name) return;
+    const id = 't' + Date.now().toString(36);
+    const { error } = await sb.from('titles').insert({ id, name, type, created_by: sessionUser.id });
+    if (error) { alert('Could not add title: ' + error.message); return; }
+    if ($('#newname')) $('#newname').value = '';
+    await loadAllData();
+    open_(id);
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key == 'Enter' && e.target.dataset.open) open_(e.target.dataset.open);
+});
+
+document.addEventListener('input', e => {
+  if (e.target.id == 'q') {
+    q = e.target.value;
+    const p = e.target.selectionStart;
+    render();
+    $('#q').focus();
+    $('#q').setSelectionRange(p, p);
+  } else if (e.target.dataset.cat) {
+    draft.scores[e.target.dataset.cat] = +e.target.value;
+    e.target.nextElementSibling.textContent = e.target.value;
+  }
+});
+
+sb.auth.onAuthStateChange(async (_event, session) => {
+  sessionUser = session?.user || null;
+  await loadAllData();
+});
+
+(async () => {
+  render();
+  const { data } = await sb.auth.getSession();
+  sessionUser = data?.session?.user || null;
+  await loadAllData();
+})();
+</script></body></html>

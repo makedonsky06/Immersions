@@ -37,6 +37,7 @@
       if (styles.width) el.style.width = styles.width + '%';
       if (styles.opacity !== undefined && styles.opacity !== '') el.style.opacity = String(Number(styles.opacity) / 100);
       if (styles.padding) el.style.padding = styles.padding + 'px';
+      if (styles.x || styles.y) el.style.transform = 'translate(' + Number(styles.x || 0) + 'px,' + Number(styles.y || 0) + 'px';
     }
   }
   async function load() {

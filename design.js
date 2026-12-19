@@ -30,6 +30,8 @@
     for (const el of nodes) {
       const styles = design.elements[pathFor(el, d)];
       if (!styles) continue;
+      if (styles.hidden) { el.style.display = 'none'; continue; }
+      el.style.display = '';
       if (styles.background) el.style.backgroundColor = styles.background;
       if (styles.color) el.style.color = styles.color;
       if (styles.fontSize) el.style.fontSize = styles.fontSize + 'px';

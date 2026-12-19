@@ -295,6 +295,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('input', e => {
   if (e.target.id == 'q') {
     q = e.target.value;
+    if (view !== 'home') { view = 'home'; cur = null; }
     const p = e.target.selectionStart;
     render();
     $('#q').focus();

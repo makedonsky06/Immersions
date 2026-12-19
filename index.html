@@ -6,7 +6,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>:root{color-scheme:dark;--bg:#090910;--panel:#12121d;--panel2:#191927;--ink:#f5f3ff;--muted:#9996ad;--line:#29283a;--purple:#9b72ff;--purple2:#7047db;font-family:Inter,system-ui,sans-serif}
 *{box-sizing:border-box}html{background:var(--bg);scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#24153f 0,transparent 48%),var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;min-height:100vh}
-main{width:min(100% - 48px,1440px);margin:0 auto;padding:30px 0 72px}h1,h2,h3{font-family:'Bricolage Grotesque',sans-serif;line-height:1.12;letter-spacing:-.035em;margin:.5em 0 .65em}h1{font-size:clamp(2rem,4vw,3.25rem);margin:0;font-weight:800}h2{font-size:clamp(1.35rem,2vw,1.8rem)}h3{font-size:1.15rem}
+main{width:calc(100% - 48px);max-width:1440px;margin:0 auto;padding:30px 0 72px}h1,h2,h3{font-family:'Bricolage Grotesque',sans-serif;line-height:1.12;letter-spacing:-.035em;margin:.5em 0 .65em}h1{font-size:clamp(2rem,4vw,3.25rem);margin:0;font-weight:800}h2{font-size:clamp(1.35rem,2vw,1.8rem)}h3{font-size:1.15rem}
 #app>h1:before{content:"";display:inline-block;vertical-align:middle;margin-right:12px;width:32px;height:32px;border-radius:10px;background:linear-gradient(145deg,#c7a8ff,#7744e8);box-shadow:0 0 30px #9b72ff55}
 nav,.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 22px}nav{padding:7px;background:#11111b;border:1px solid var(--line);border-radius:16px;width:max-content;max-width:100%}
 button,input,textarea,select{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;outline:none}button{cursor:pointer;transition:transform .16s,border-color .16s}button:hover{border-color:#8060d6;transform:translateY(-1px)}button.on,.main{background:linear-gradient(135deg,var(--purple),var(--purple2));color:white;border-color:transparent;box-shadow:0 5px 18px #7047db33}nav button{background:transparent;border:0;color:var(--muted);padding:10px 18px}nav button.on{background:#29203d;color:#fff;box-shadow:none}
@@ -18,7 +18,7 @@ label.s{display:grid;grid-template-columns:minmax(120px,10em) 1fr 2em;gap:12px;a
 .poster,.poster-fallback{width:104px;min-width:104px;aspect-ratio:2/3;object-fit:cover;border-radius:12px;background:linear-gradient(145deg,#30214a,#151522);border:1px solid #ffffff12}.poster-fallback{display:grid;place-items:center;color:#b49bea;font-size:2rem}
 .card-copy{min-width:0;display:flex;flex:1;flex-direction:column;justify-content:center}.card-copy b{font-size:1.12rem;line-height:1.25}.card-copy .m{margin-top:5px}.card-copy .meter{margin-top:auto}
 @media(min-width:850px){.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}.cards-grid .card{margin:0;min-height:190px}.cards-grid [data-open]{height:100%}}
-@media(max-width:700px){main{width:min(100% - 28px,600px);padding:20px 0 48px}nav{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}nav button{padding:10px 6px;font-size:.88rem}.auth-grid{grid-template-columns:1fr}[data-open]{min-height:145px}.poster,.poster-fallback{width:88px;min-width:88px}.card{padding:14px}}
+@media(max-width:700px){main{width:calc(100% - 28px);max-width:600px;padding:20px 0 48px}nav{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}nav button{padding:10px 6px;font-size:.88rem}.auth-grid{grid-template-columns:1fr}[data-open]{min-height:145px}.poster,.poster-fallback{width:88px;min-width:88px}.card{padding:14px}}
 @media(max-width:380px){[data-open]{gap:11px}.poster,.poster-fallback{width:76px;min-width:76px}.card-copy b{font-size:1rem}}</style></head><body><main id="app"></main>
 <script>
 const SUPABASE_URL = 'https://jnuaryyzulxwlknjifva.supabase.co';
@@ -79,7 +79,8 @@ function authBox() {
 
 function home() {
   const ids = Object.keys(titles).filter(i => (filter == 'All' || titles[i].type == filter) && titles[i].name.toLowerCase().includes(q.toLowerCase()));
-  return `<input id="q" placeholder="Search titles" value="${esc(q)}"><div class="chips">${['All', 'Movie', 'TV'].map(f => `<button data-f="${f}" class="${f == filter ? 'on' : ''}">${f}</button>`).join('')}<button data-act="random">🎲 Surprise me</button></div>${ids.map(i => card(i)).join('') || '<p class="m">No match. Add it below.</p>'}<div class="card"><h3>Add a title</h3><input id="newname" placeholder="Name" maxlength="80"><div class="chips"><select id="newtype"><option>Movie</option><option>TV</option></select><button class="main" data-act="add">Add title</button></div></div>`;
+  const cards = ids.length ? '<div class="cards-grid">' + ids.map(i => card(i)).join('') + '</div>' : '<p class="m">No match. Add it below.</p>';
+  return '<input id="q" placeholder="Search titles" value="' + esc(q) + '"><div class="chips">' + ['All', 'Movie', 'TV'].map(f => '<button data-f="' + f + '" class="' + (f == filter ? 'on' : '') + '">' + f + '</button>').join('') + '<button data-act="random">🎲 Surprise me</button></div>' + cards + '<div class="card"><h3>Add a title</h3><input id="newname" placeholder="Name" maxlength="80"><div class="chips"><select id="newtype"><option>Movie</option><option>TV</option></select><button class="main" data-act="add">Add title</button></div></div>';
 }
 
 function top_() {

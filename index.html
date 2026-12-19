@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ReelFeels — Feel every story</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><meta name="theme-color" content="#090910"><meta name="description" content="Rate movies and TV shows by how they made you feel.">
+<title>Immersion — Feel every story</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><meta name="theme-color" content="#090910"><meta name="description" content="Rate movies and TV shows by how they made you feel.">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>:root{color-scheme:dark;--bg:#090910;--panel:#12121d;--panel2:#191927;--ink:#f5f3ff;--muted:#9996ad;--line:#29283a;--purple:#9b72ff;--purple2:#7047db;font-family:Inter,system-ui,sans-serif}
@@ -119,7 +119,7 @@ function detail() {
 function render() {
   const keep = {};
   ['msg', 'newname', 'auth-email'].forEach(i => { const e = $('#' + i); if (e) keep[i] = e.value; });
-  $('#app').innerHTML = `<h1>ReelFeels</h1><div class="m">${esc(note)}</div>${authBox()}<nav>${[['home', 'Browse'], ['top', 'Top charts'], ['mine', 'My diary']].map(([v, l]) => `<button data-view="${v}" class="${v == view ? 'on' : ''}">${l}</button>`).join('')}</nav>${view == 'home' ? home() : view == 'top' ? top_() : view == 'mine' ? mineView() : detail()}`;
+  $('#app').innerHTML = `<h1>Immersion</h1><div class="m">${esc(note)}</div>${authBox()}<nav>${[['home', 'Browse'], ['top', 'Top charts'], ['mine', 'My diary']].map(([v, l]) => `<button data-view="${v}" class="${v == view ? 'on' : ''}">${l}</button>`).join('')}</nav>${view == 'home' ? home() : view == 'top' ? top_() : view == 'mine' ? mineView() : detail()}`;
   ['msg', 'newname', 'auth-email'].forEach(i => { const e = $('#' + i); if (e && keep[i]) e.value = keep[i]; });
 }
 
@@ -134,13 +134,13 @@ function open_(id) {
 
 async function loadAllData() {
   const [tRes, rRes, cRes] = await Promise.all([
-    sb.from('titles').select('id, name, type, poster_url').order('created_at', { ascending: true }),
+    sb.from('titles').select('id, name, type').order('created_at', { ascending: true }),
     sb.from('ratings').select('user_id, title_id, scores, emotions'),
     sb.from('comments').select('id, user_id, author_email, title_id, body, contains_spoiler, created_at').order('created_at', { ascending: true })
   ]);
   if (tRes.error) { note = 'Database error: ' + tRes.error.message; render(); return; }
   titles = {};
-  (tRes.data || []).forEach(x => { titles[x.id] = { name: x.name, type: x.type, poster_url: x.poster_url || '' }; });
+  (tRes.data || []).forEach(x => { titles[x.id] = { name: x.name, type: x.type, poster_url: '' }; });
   allRatings = rRes.data || [];
   allComments = cRes.data || [];
   const missingPosters = Object.entries(titles).filter(([id, t]) => !t.poster_url && !posterLookup[id]);

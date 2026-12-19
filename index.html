@@ -30,6 +30,7 @@ const POS = ['😄 Joy', '🤩 Awe', '🥰 Warmth', '😂 Laughter', '⚡ Thrill
 const NEG = ['😢 Sadness', '😱 Fear', '😡 Anger', '😴 Boredom', '😞 Disappointment', '😬 Tension'];
 
 let titles = {};
+let posterLookup = {};
 let allRatings = []; // { user_id, title_id, scores, emotions }
 let allComments = []; // { id, user_id, author_email, title_id, body, contains_spoiler, created_at }
 let myWatchlist = new Set();
@@ -62,7 +63,9 @@ function meter(rs) {
 function card(id, extra = '') {
   const t = titles[id];
   if (!t) return '';
-  return `<div class="card" data-open="${esc(id)}" tabindex="0" role="button"><div class="row"><div><b>${esc(t.name)}</b><div class="m">${esc(t.type)} ${extra}</div></div><span class="score">${fmt(score(id))}</span></div>${meter(titleRatings(id))}</div>`;
+  const poster = t.poster_url || posterLookup[id] || '';
+  const art = poster ? '<img class="poster" src="' + esc(poster) + '" alt="" loading="lazy">' : '<div class="poster-fallback">✦</div>';
+  return '<div class="card" data-open="' + esc(id) + '" tabindex="0" role="button">' + art + '<div class="card-copy"><div><b>' + esc(t.name) + '</b><div class="m">' + esc(t.type) + ' ' + extra + '</div></div><span class="score">' + fmt(score(id)) + '</span>' + meter(titleRatings(id)) + '</div></div>';
 }
 
 function authBox() {
@@ -130,15 +133,24 @@ function open_(id) {
 
 async function loadAllData() {
   const [tRes, rRes, cRes] = await Promise.all([
-    sb.from('titles').select('id, name, type').order('created_at', { ascending: true }),
+    sb.from('titles').select('id, name, type, poster_url').order('created_at', { ascending: true }),
     sb.from('ratings').select('user_id, title_id, scores, emotions'),
     sb.from('comments').select('id, user_id, author_email, title_id, body, contains_spoiler, created_at').order('created_at', { ascending: true })
   ]);
   if (tRes.error) { note = 'Database error: ' + tRes.error.message; render(); return; }
   titles = {};
-  (tRes.data || []).forEach(x => { titles[x.id] = { name: x.name, type: x.type }; });
+  (tRes.data || []).forEach(x => { titles[x.id] = { name: x.name, type: x.type, poster_url: x.poster_url || '' }; });
   allRatings = rRes.data || [];
   allComments = cRes.data || [];
+  const missingPosters = Object.entries(titles).filter(([id, t]) => !t.poster_url && !posterLookup[id]);
+  await Promise.all(missingPosters.map(async ([id, t]) => {
+    try {
+      const response = await fetch('/api/tmdb?query=' + encodeURIComponent(t.name) + '&type=' + encodeURIComponent(t.type));
+      if (!response.ok) return;
+      const result = await response.json();
+      if (result.poster) posterLookup[id] = result.poster;
+    } catch (_) {}
+  }));
 
   myWatchlist = new Set();
   if (sessionUser) {

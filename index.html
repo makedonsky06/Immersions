@@ -16,6 +16,7 @@ label.s{display:grid;grid-template-columns:minmax(120px,10em) 1fr 2em;gap:12px;a
 .auth-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}#q{max-width:560px;padding:13px 16px}
 [data-open]{cursor:pointer;display:flex;gap:16px;align-items:stretch;min-height:172px;transition:border-color .18s,transform .18s}[data-open]:hover{border-color:#7655c7;transform:translateY(-2px)}
 .poster,.poster-fallback{width:104px;min-width:104px;aspect-ratio:2/3;object-fit:cover;border-radius:12px;background:linear-gradient(145deg,#30214a,#151522);border:1px solid #ffffff12}.poster-fallback{display:grid;place-items:center;color:#b49bea;font-size:2rem}
+.detail-heading{display:flex;align-items:center;gap:22px;margin:18px 0 22px}.detail-poster,.detail-poster-fallback{width:clamp(120px,20vw,210px);min-width:clamp(120px,20vw,210px);aspect-ratio:2/3;object-fit:cover;border-radius:16px;border:1px solid #ffffff18;box-shadow:0 14px 40px #0006}.detail-poster-fallback{display:grid;place-items:center;background:linear-gradient(145deg,#30214a,#151522);color:#b49bea;font-size:3rem}.detail-heading-copy{min-width:0}.detail-heading-copy h2{margin:0 0 14px;font-size:clamp(1.6rem,3vw,2.5rem)}
 .card-copy{min-width:0;display:flex;flex:1;flex-direction:column;justify-content:center}.card-copy b{font-size:1.12rem;line-height:1.25}.card-copy .m{margin-top:5px}.card-copy .meter{margin-top:auto}
 @media(min-width:850px){.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}.cards-grid .card{margin:0;min-height:190px}.cards-grid [data-open]{height:100%}}
 @media(max-width:700px){main{width:calc(100% - 28px);max-width:600px;padding:20px 0 48px}nav{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}nav button{padding:10px 6px;font-size:.88rem}.auth-grid{grid-template-columns:1fr}[data-open]{min-height:145px}.poster,.poster-fallback{width:88px;min-width:88px}.card{padding:14px}}
@@ -107,7 +108,9 @@ function detail() {
   const rs = titleRatings(cur);
   const saved = myWatchlist.has(cur);
   const msgs = allComments.filter(m => m.title_id === cur).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-  return `<button data-view="home">Back</button><h2>${esc(t.name)}</h2><button data-act="watch">${saved ? '✓ On watchlist' : '+ Watchlist'}</button>
+  const poster = t.poster_url || posterLookup[cur] || '';
+  const posterArt = poster ? `<img class="detail-poster" src="${esc(poster)}" alt="Poster for ${esc(t.name)}">` : '<div class="detail-poster-fallback">✦</div>';
+  return `<button data-view="home">Back</button><div class="detail-heading">${posterArt}<div class="detail-heading-copy"><div class="m">${esc(t.type)}</div><h2>${esc(t.name)}</h2><button data-act="watch">${saved ? '✓ On watchlist' : '+ Watchlist'}</button></div></div>
 <div class="card"><h3>Everyone’s scores (${rs.length})</h3>${['', ...CATS].map(c => `<div class="row"><span>${c || 'Overall'}</span><b>${fmt(score(cur, c))}</b></div>`).join('')}${meter(rs)}</div>
 <div class="card"><h3>Your rating</h3>${CATS.map(c => `<label class="s"><span>${c}</span><input type="range" min="1" max="10" value="${draft.scores[c] || 5}" data-cat="${c}"><b>${draft.scores[c] || '–'}</b></label>`).join('')}<p class="m">Untouched sliders aren’t counted.</p>
 <h3>How did it make you feel?</h3><div class="chips">${POS.map(e => `<button class="p ${draft.emotions.includes(e) ? 'on' : ''}" data-e="${e}">${e}</button>`).join('')}</div><div class="chips">${NEG.map(e => `<button class="n ${draft.emotions.includes(e) ? 'on' : ''}" data-e="${e}">${e}</button>`).join('')}</div>

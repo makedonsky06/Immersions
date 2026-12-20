@@ -62,7 +62,11 @@ export default async function handler(req, res) {
     const director = type === 'movie'
       ? crew.find(person => person.job === 'Director')?.name
       : (details.created_by || []).map(person => person.name).filter(Boolean).slice(0, 3).join(', ');
-    const cast = (details.credits?.cast || []).slice(0, 5).map(person => person.name).filter(Boolean);
+    const cast = (details.credits?.cast || []).slice(0, 12).map(person => ({
+      name: person.name,
+      character: person.character || '',
+      profile: person.profile_path ? imageBase + 'w185' + person.profile_path : null
+    })).filter(person => person.name);
     const videos = details.videos?.results || [];
     const trailer = videos.find(video => video.site === 'YouTube' && video.type === 'Trailer' && video.official)
       || videos.find(video => video.site === 'YouTube' && video.type === 'Trailer')
@@ -77,8 +81,11 @@ export default async function handler(req, res) {
       seasons: type === 'tv' ? details.number_of_seasons : null,
       genres: (details.genres || []).map(genre => genre.name).filter(Boolean).slice(0, 4),
       overview: details.overview || '',
-      credits: [director ? (type === 'movie' ? 'Directed by ' : 'Created by ') + director : '', cast.length ? 'Starring ' + cast.join(', ') : ''].filter(Boolean).join(' · '),
-      trailer: trailer ? 'https://www.youtube.com/watch?v=' + encodeURIComponent(trailer.key) : null
+      director: director || '',
+      cast,
+      credits: [director ? (type === 'movie' ? 'Directed by ' : 'Created by ') + director : '', cast.length ? 'Starring ' + cast.slice(0, 5).map(person => person.name).join(', ') : ''].filter(Boolean).join(' · '),
+      trailer: trailer ? 'https://www.youtube.com/watch?v=' + encodeURIComponent(trailer.key) : null,
+      trailerKey: trailer?.key || null
     });
   } catch (_) {
     return res.status(500).json({ error: 'Unable to reach TMDB.' });

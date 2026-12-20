@@ -88,8 +88,8 @@ function authBox() {
 
 function home() {
   const ids = Object.keys(titles).filter(i => (filter == 'All' || titles[i].type == filter) && titles[i].name.toLowerCase().includes(q.toLowerCase()));
-  const cards = ids.length ? '<div class="cards-grid">' + ids.map(i => card(i)).join('') + '</div>' : '<p class="m">No match. Add it below.</p>';
-  return '<div class="chips">' + ['All', 'Movie', 'TV'].map(f => '<button data-f="' + f + '" class="' + (f == filter ? 'on' : '') + '">' + f + '</button>').join('') + '<button data-act="random">🎲 Surprise me</button></div>' + cards + '<div class="card"><h3>Add a title</h3><input id="newname" placeholder="Name" maxlength="80"><div class="chips"><select id="newtype"><option>Movie</option><option>TV</option></select><button class="main" data-act="add">Add title</button></div></div>';
+  const cards = ids.length ? '<div class="cards-grid">' + ids.map(i => card(i)).join('') + '</div>' : '<p class="m">No titles found.</p>';
+  return '<div class="chips">' + ['All', 'Movie', 'TV'].map(f => '<button data-f="' + f + '" class="' + (f == filter ? 'on' : '') + '">' + f + '</button>').join('') + '<button data-act="random">🎲 Surprise me</button></div>' + cards;
 }
 
 function top_() {
@@ -326,34 +326,7 @@ document.addEventListener('click', async e => {
     if ($('#msg')) $('#msg').value = '';
     await loadAllData();
   }
-  else if (d.act == 'add') {
-    if (!requireAuth()) return;
-    const name = ($('#newname')?.value || '').trim();
-    const type = $('#newtype')?.value || 'Movie';
-    if (!name) return;
-    const existingId = findExistingTitle(name, type);
-    if (existingId) { alert('This title is already on Immersion. Opening the existing page instead.'); open_(existingId); return; }
-    try {
-      const response = await fetch('/api/tmdb?query=' + encodeURIComponent(name) + '&suggest=1');
-      if (!response.ok) throw new Error('TMDB search is unavailable');
-      const data = await response.json();
-      const candidates = (data.results || []).filter(item => item.type === type);
-      if (!candidates.length) { alert('I could not find that title in TMDB. Please check the spelling.'); return; }
-      let chosen = candidates.find(item => normalizeTitle(item.title) === normalizeTitle(name));
-      if (!chosen && candidates.length === 1) {
-        chosen = candidates[0];
-        if (!confirm('TMDB suggests “' + chosen.title + '”. Add this title instead?')) return;
-      }
-      if (!chosen) { alert('I found several possible matches. Please use the search bar above and choose the correct suggestion.'); return; }
-      const id = 'tmdb-' + type.toLowerCase() + '-' + chosen.id;
-      const { error } = await sb.from('titles').insert({ id, name: chosen.title, type, poster_url: chosen.poster || null, created_by: sessionUser.id });
-      if (error && error.code !== '23505') { alert('Could not add title: ' + error.message); return; }
-      if ($('#newname')) $('#newname').value = '';
-      await loadAllData();
-      const savedId = findExistingTitle(chosen.title, type) || id;
-      open_(savedId);
-    } catch (error) { alert('Could not check this title with TMDB: ' + error.message); }
-  }
+
 });
 
 document.addEventListener('keydown', e => {

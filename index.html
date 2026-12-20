@@ -89,7 +89,7 @@ function authBox() {
 function home() {
   const ids = Object.keys(titles).filter(i => (filter == 'All' || titles[i].type == filter) && titles[i].name.toLowerCase().includes(q.toLowerCase()));
   const cards = ids.length ? '<div class="cards-grid">' + ids.map(i => card(i)).join('') + '</div>' : '<p class="m">No titles found.</p>';
-  return '<div class="chips">' + ['All', 'Movie', 'TV'].map(f => '<button data-f="' + f + '" class="' + (f == filter ? 'on' : '') + '">' + f + '</button>').join('') + '<button data-act="random">🎲 Surprise me</button></div>' + cards;
+  return cards;
 }
 
 function top_() {

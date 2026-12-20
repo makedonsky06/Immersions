@@ -52,7 +52,7 @@ const overall = r => avg(Object.values(r.scores || {}));
 const titleRatings = id => allRatings.filter(r => r.title_id === id);
 const score = (id, c) => avg(titleRatings(id).map(r => c ? r.scores?.[c] : overall(r)).filter(v => v != null));
 const fmt = v => v == null ? '–' : v.toFixed(1);
-const posterImageUrl = (url, size = 'w500') => String(url || '').replace(/(https?:\\/\\/image\\.tmdb\\.org\\/t\\/p\\/)(?:w45|w92|w154|w185|w342|w500|w780|original)(\\/)/, '$1' + size + '$2');
+const posterImageUrl = (url, size = 'w500') => { const value = String(url || ''); const marker = '/t/p/'; const at = value.indexOf(marker); if (at < 0) return value; const start = at + marker.length; const end = value.indexOf('/', start); if (end < 0) return value; const current = value.slice(start, end); return ['w45','w92','w154','w185','w342','w500','w780','original'].includes(current) ? value.slice(0, start) + size + value.slice(end) : value; };
 const normalizeTitle = value => String(value || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]/g, '');
 const findExistingTitle = (name, type) => Object.keys(titles).find(id => normalizeTitle(titles[id].name) === normalizeTitle(name) && titles[id].type.toLowerCase() === String(type).toLowerCase());
 const myRatingFor = id => sessionUser ? allRatings.find(r => r.user_id === sessionUser.id && r.title_id === id) : null;

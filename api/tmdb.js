@@ -26,7 +26,7 @@ export default async function handler(req, res) {
           title: searchType === 'movie' ? item.title : item.name,
           type: searchType === 'movie' ? 'Movie' : 'TV',
           date: searchType === 'movie' ? item.release_date : item.first_air_date,
-          poster: item.poster_path ? imageBase + 'w92' + item.poster_path : null,
+          poster: item.poster_path ? imageBase + 'w500' + item.poster_path : null,
           popularity: Number(item.popularity || 0)
         }));
       }));

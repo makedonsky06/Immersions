@@ -52,7 +52,8 @@ const overall = r => avg(Object.values(r.scores || {}));
 const titleRatings = id => allRatings.filter(r => r.title_id === id);
 const score = (id, c) => avg(titleRatings(id).map(r => c ? r.scores?.[c] : overall(r)).filter(v => v != null));
 const fmt = v => v == null ? '–' : v.toFixed(1);
-const posterImageUrl = (url, size = 'w500') => { const value = String(url || ''); const marker = '/t/p/'; const at = value.indexOf(marker); if (at < 0) return value; const start = at + marker.length; const end = value.indexOf('/', start); if (end < 0) return value; const current = value.slice(start, end); return ['w45','w92','w154','w185','w342','w500','w780','original'].includes(current) ? value.slice(0, start) + size + value.slice(end) : value; };
+const posterImageUrl = (url, size = 'w500') => { const value = String(url || '').trim(); const marker = '/t/p/'; const at = value.indexOf(marker); if (at < 0) return value; const start = at + marker.length; const end = value.indexOf('/', start); if (end < 0) return value; const current = value.slice(start, end); return /^w(?:45|92|154|185|342|500|780)$/.test(current) || current === 'original' ? value.slice(0, start) + size + value.slice(end) : value; };
+const posterAttrs = (title, type) => 'data-poster-title="' + esc(title) + '" data-poster-type="' + esc(type) + '"';
 const normalizeTitle = value => String(value || '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]/g, '');
 const findExistingTitle = (name, type) => Object.keys(titles).find(id => normalizeTitle(titles[id].name) === normalizeTitle(name) && titles[id].type.toLowerCase() === String(type).toLowerCase());
 const myRatingFor = id => sessionUser ? allRatings.find(r => r.user_id === sessionUser.id && r.title_id === id) : null;
@@ -74,7 +75,7 @@ function card(id, extra = '') {
   const t = titles[id];
   if (!t) return '';
   const poster = posterImageUrl(t.poster_url || posterLookup[id], 'w500');
-  const art = poster ? '<img class="poster" src="' + esc(poster) + '" alt="" loading="lazy">' : '<div class="poster-fallback">✦</div>';
+  const art = poster ? '<img class="poster" src="' + esc(poster) + '" alt="Poster for ' + esc(t.name) + '" loading="lazy" decoding="async" ' + posterAttrs(t.name, t.type) + '>' : '<div class="poster-fallback">✦</div>';
   return '<div class="card" data-open="' + esc(id) + '" tabindex="0" role="button">' + art + '<div class="card-copy"><div><b>' + esc(t.name) + '</b><div class="m">' + esc(t.type) + ' ' + extra + '</div></div><span class="score">' + fmt(score(id)) + '</span>' + meter(titleRatings(id)) + '</div></div>';
 }
 
@@ -123,7 +124,7 @@ function detail() {
   const meta = titleMeta[cur] || null;
   const backdrop = meta?.backdrop || '';
   const poster = posterImageUrl(meta?.poster || t.poster_url || posterLookup[cur], 'w780');
-  const posterArt = poster ? `<img class="detail-poster" src="${esc(poster)}" alt="Poster for ${esc(t.name)}">` : '<div class="detail-poster-fallback">✦</div>';
+  const posterArt = poster ? `<img class="detail-poster" src="${esc(poster)}" alt="Poster for ${esc(t.name)}" fetchpriority="high" decoding="async" ${posterAttrs(t.name, t.type)}>` : '<div class="detail-poster-fallback">✦</div>';
   const year = meta?.date ? meta.date.slice(0, 4) : '';
   const runtime = meta?.runtime ? `${meta.runtime} min` : (meta?.seasons ? `${meta.seasons} seasons` : '');
   const metaLine = [year, runtime, ...(meta?.genres || [])].filter(Boolean);
@@ -146,7 +147,7 @@ function paintSuggestions(items) {
   if (!box) return;
   if (!items.length || !q.trim()) { box.classList.remove('show'); box.innerHTML = ''; return; }
   box.innerHTML = items.map(item => {
-    const art = item.poster ? `<img src="${esc(posterImageUrl(item.poster, 'w185'))}" alt="" loading="lazy">` : '<span class="suggestion-placeholder">✦</span>';
+    const art = item.poster ? `<img src="${esc(posterImageUrl(item.poster, 'w342'))}" alt="" loading="lazy" decoding="async" ${posterAttrs(item.title, item.type)}>` : '<span class="suggestion-placeholder">✦</span>';
     return `<button class="suggestion" type="button" role="option" data-suggestion-id="${esc(item.id)}" data-suggestion-name="${esc(item.title)}" data-suggestion-type="${esc(item.type)}" data-suggestion-poster="${esc(item.poster || '')}">${art}<span class="suggestion-copy"><b>${esc(item.title)}</b><small>${esc(item.type)}${item.date ? ' · ' + esc(item.date.slice(0, 4)) : ''}</small></span><span class="suggestion-tag">${item.existing ? 'Open' : 'Add'}</span></button>`;
   }).join('');
   box.classList.add('show');
@@ -247,6 +248,21 @@ function requireAuth(msgEl) {
   return false;
 }
 
+document.addEventListener('error', async e => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || !img.dataset.posterTitle || img.dataset.posterRetried) return;
+  img.dataset.posterRetried = '1';
+  try {
+    const response = await fetch('/api/tmdb?query=' + encodeURIComponent(img.dataset.posterTitle) + '&type=' + encodeURIComponent(img.dataset.posterType || 'Movie'));
+    if (!response.ok) throw new Error('Poster lookup failed');
+    const data = await response.json();
+    if (data.poster) { img.src = posterImageUrl(data.poster, img.classList.contains('detail-poster') ? 'w780' : 'w500'); return; }
+  } catch (_) {}
+  const fallback = document.createElement('div');
+  fallback.className = img.classList.contains('detail-poster') ? 'detail-poster-fallback' : img.classList.contains('poster') ? 'poster-fallback' : 'suggestion-placeholder';
+  fallback.textContent = '✦';
+  img.replaceWith(fallback);
+}, true);
 document.addEventListener('click', async e => {
   if (!e.target.closest('.search-wrap')) $('#search-suggestions')?.classList.remove('show');
   const el = e.target.closest('[data-view],[data-open],[data-f],[data-sort],[data-e],[data-act],[data-suggestion-id]');

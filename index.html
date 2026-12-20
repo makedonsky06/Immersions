@@ -243,21 +243,23 @@ function requireAuth(msgEl) {
 }
 
 document.addEventListener('click', async e => {
+  if (!e.target.closest('.search-wrap')) $('#search-suggestions')?.classList.remove('show');
   const el = e.target.closest('[data-view],[data-open],[data-f],[data-sort],[data-e],[data-act],[data-suggestion-id]');
   if (!el) return;
   const d = el.dataset;
 
   if (d.suggestionId) {
-    const existingId = Object.keys(titles).find(id => titles[id].name.toLowerCase() === d.suggestionName.toLowerCase() && titles[id].type === d.suggestionType);
-    if (existingId) { q = ''; open_(existingId); return; }
+    const existingId = findExistingTitle(d.suggestionName, d.suggestionType);
+    if (existingId) { q = ''; $('#search-suggestions')?.classList.remove('show'); open_(existingId); return; }
     if (!requireAuth()) { alert('Please sign in to add this title to Immersion.'); return; }
     const newId = 'tmdb-' + d.suggestionType.toLowerCase() + '-' + d.suggestionId;
     const { error } = await sb.from('titles').insert({ id: newId, name: d.suggestionName, type: d.suggestionType, poster_url: d.suggestionPoster || null, created_by: sessionUser.id });
-    if (error && !String(error.message || '').toLowerCase().includes('duplicate')) { alert('Could not add title: ' + error.message); return; }
+    if (error && error.code !== '23505') { alert('Could not add title: ' + error.message); return; }
     q = '';
     await loadAllData();
-    if (d.suggestionPoster) posterLookup[newId] = d.suggestionPoster;
-    open_(newId);
+    const savedId = findExistingTitle(d.suggestionName, d.suggestionType) || newId;
+    if (d.suggestionPoster) posterLookup[savedId] = d.suggestionPoster;
+    open_(savedId);
     return;
   }
   if (d.view) { view = d.view; cur = null; profileOpen = false; render(); }
@@ -329,12 +331,28 @@ document.addEventListener('click', async e => {
     const name = ($('#newname')?.value || '').trim();
     const type = $('#newtype')?.value || 'Movie';
     if (!name) return;
-    const id = 't' + Date.now().toString(36);
-    const { error } = await sb.from('titles').insert({ id, name, type, created_by: sessionUser.id });
-    if (error) { alert('Could not add title: ' + error.message); return; }
-    if ($('#newname')) $('#newname').value = '';
-    await loadAllData();
-    open_(id);
+    const existingId = findExistingTitle(name, type);
+    if (existingId) { alert('This title is already on Immersion. Opening the existing page instead.'); open_(existingId); return; }
+    try {
+      const response = await fetch('/api/tmdb?query=' + encodeURIComponent(name) + '&suggest=1');
+      if (!response.ok) throw new Error('TMDB search is unavailable');
+      const data = await response.json();
+      const candidates = (data.results || []).filter(item => item.type === type);
+      if (!candidates.length) { alert('I could not find that title in TMDB. Please check the spelling.'); return; }
+      let chosen = candidates.find(item => normalizeTitle(item.title) === normalizeTitle(name));
+      if (!chosen && candidates.length === 1) {
+        chosen = candidates[0];
+        if (!confirm('TMDB suggests “' + chosen.title + '”. Add this title instead?')) return;
+      }
+      if (!chosen) { alert('I found several possible matches. Please use the search bar above and choose the correct suggestion.'); return; }
+      const id = 'tmdb-' + type.toLowerCase() + '-' + chosen.id;
+      const { error } = await sb.from('titles').insert({ id, name: chosen.title, type, poster_url: chosen.poster || null, created_by: sessionUser.id });
+      if (error && error.code !== '23505') { alert('Could not add title: ' + error.message); return; }
+      if ($('#newname')) $('#newname').value = '';
+      await loadAllData();
+      const savedId = findExistingTitle(chosen.title, type) || id;
+      open_(savedId);
+    } catch (error) { alert('Could not check this title with TMDB: ' + error.message); }
   }
 });
 
@@ -350,6 +368,8 @@ document.addEventListener('input', e => {
     render();
     $('#q').focus();
     $('#q').setSelectionRange(p, p);
+    clearTimeout(suggestionTimer);
+    suggestionTimer = setTimeout(() => searchSuggestions(q), 220);
   } else if (e.target.dataset.cat) {
     draft.scores[e.target.dataset.cat] = +e.target.value;
     e.target.nextElementSibling.textContent = e.target.value;

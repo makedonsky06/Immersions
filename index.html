@@ -203,13 +203,13 @@ async function loadTitleMeta(id) {
 
 async function loadAllData() {
   const [tRes, rRes, cRes] = await Promise.all([
-    sb.from('titles').select('id, name, type').order('created_at', { ascending: true }),
+    sb.from('titles').select('id, name, type, poster_url').order('created_at', { ascending: true }),
     sb.from('ratings').select('user_id, title_id, scores, emotions'),
     sb.from('comments').select('id, user_id, author_email, title_id, body, contains_spoiler, created_at').order('created_at', { ascending: true })
   ]);
   if (tRes.error) { note = 'Database error: ' + tRes.error.message; render(); return; }
   titles = {};
-  (tRes.data || []).forEach(x => { titles[x.id] = { name: x.name, type: x.type, poster_url: '' }; });
+  (tRes.data || []).forEach(x => { titles[x.id] = { name: x.name, type: x.type, poster_url: x.poster_url || '' }; });
   allRatings = rRes.data || [];
   allComments = cRes.data || [];
   const missingPosters = Object.entries(titles).filter(([id, t]) => !t.poster_url && !posterLookup[id]);

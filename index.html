@@ -41,6 +41,8 @@ let myWatchlist = new Set();
 let sessionUser = null;
 let view = 'home', cur = null, filter = 'All', sort = '', draft = null, q = '';
 let note = 'Connecting to Supabase…';
+let suggestionTimer = null;
+let suggestionRequest = 0;
 let profileOpen = false;
 
 const $ = s => document.querySelector(s);
@@ -50,6 +52,8 @@ const overall = r => avg(Object.values(r.scores || {}));
 const titleRatings = id => allRatings.filter(r => r.title_id === id);
 const score = (id, c) => avg(titleRatings(id).map(r => c ? r.scores?.[c] : overall(r)).filter(v => v != null));
 const fmt = v => v == null ? '–' : v.toFixed(1);
+const normalizeTitle = value => String(value || '').toLowerCase().normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+const findExistingTitle = (name, type) => Object.keys(titles).find(id => normalizeTitle(titles[id].name) === normalizeTitle(name) && titles[id].type.toLowerCase() === String(type).toLowerCase());
 const myRatingFor = id => sessionUser ? allRatings.find(r => r.user_id === sessionUser.id && r.title_id === id) : null;
 
 function who(r) {
@@ -157,7 +161,7 @@ async function searchSuggestions(query) {
     if (!response.ok) return;
     const data = await response.json();
     if (requestId !== suggestionRequest || q.trim() !== needle) return;
-    const remote = (data.results || []).filter(item => !Object.entries(titles).some(([, t]) => t.name.toLowerCase() === item.title.toLowerCase() && t.type === item.type));
+    const remote = (data.results || []).filter(item => !findExistingTitle(item.title, item.type));
     const combined = [...local, ...remote].slice(0, 7);
     paintSuggestions(combined);
   } catch (_) {
@@ -239,7 +243,7 @@ function requireAuth(msgEl) {
 }
 
 document.addEventListener('click', async e => {
-  const el = e.target.closest('[data-view],[data-open],[data-f],[data-sort],[data-e],[data-act]');
+  const el = e.target.closest('[data-view],[data-open],[data-f],[data-sort],[data-e],[data-act],[data-suggestion-id]');
   if (!el) return;
   const d = el.dataset;
 

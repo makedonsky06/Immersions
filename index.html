@@ -14,7 +14,7 @@ button,input,textarea,select{font:inherit;color:inherit;background:var(--panel2)
 .p.on{background:#49331d;border-color:#946d31;color:#ffd58c}.n.on{background:#422238;border-color:#a44f78;color:#ffb3d0}input:not([type=range]):not([type=checkbox]),textarea{width:100%;background:#10101a}input:focus,textarea:focus,select:focus{border-color:var(--purple);box-shadow:0 0 0 3px #9b72ff20}
 .card{background:linear-gradient(160deg,#171725,#11111b);border:1px solid var(--line);border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 8px 30px #0002}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.m{color:var(--muted);font-size:.9rem}.score{font:800 1.5rem 'Bricolage Grotesque',sans-serif;color:#d8c8ff}
 label.s{display:grid;grid-template-columns:minmax(120px,10em) 1fr 2em;gap:12px;align-items:center;margin:10px 0}input[type=range]{accent-color:var(--purple);width:100%}.meter{display:flex;height:7px;border-radius:9px;overflow:hidden;background:var(--line);margin:12px 0 7px}
-.auth-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.search-wrap{position:relative;display:flex;flex:1;width:100%;max-width:560px;min-width:140px;margin:0 auto;align-items:center}.search-wrap #q{display:block;width:100%;max-width:none;min-width:0;padding:12px 46px 12px 16px;margin:0;text-align:left;box-shadow:0 8px 28px #0003}.search-icon{position:absolute;right:16px;width:19px;height:19px;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}.site-header .search-wrap{margin:0 auto}.site-header .search-wrap #q{margin:0}
+.auth-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.search-wrap{position:relative;display:flex;flex:1;width:100%;max-width:560px;min-width:140px;margin:0 auto;align-items:center}.search-wrap #q{display:block;width:100%;max-width:none;min-width:0;padding:12px 46px 12px 16px;margin:0;text-align:left;box-shadow:0 8px 28px #0003}.suggestions{position:absolute;top:calc(100% + 9px);left:0;right:0;z-index:30;display:none;max-height:min(65vh,440px);overflow:auto;padding:7px;background:#151522;border:1px solid #39334d;border-radius:15px;box-shadow:0 18px 50px #000b}.suggestions.show{display:block}.suggestion{display:flex;align-items:center;gap:11px;width:100%;padding:8px;border:0;background:transparent;text-align:left;border-radius:10px}.suggestion:hover,.suggestion:focus{background:#29203d;transform:none}.suggestion img,.suggestion-placeholder{width:38px;height:54px;flex:0 0 38px;object-fit:cover;border-radius:6px;background:#29203d}.suggestion-placeholder{display:grid;place-items:center;color:#a995d6}.suggestion-copy{min-width:0;flex:1}.suggestion-copy b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.suggestion-copy small{color:var(--muted)}.suggestion-tag{font-size:.72rem;color:#c5b3f5;border:1px solid #554675;border-radius:20px;padding:3px 8px;white-space:nowrap}.search-icon{position:absolute;right:16px;width:19px;height:19px;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}.site-header .search-wrap{margin:0 auto}.site-header .search-wrap #q{margin:0}
 [data-open]{cursor:pointer;display:flex;gap:16px;align-items:stretch;min-height:172px;transition:border-color .18s,transform .18s}[data-open]:hover{border-color:#7655c7;transform:translateY(-2px)}
 .poster,.poster-fallback{width:104px;min-width:104px;aspect-ratio:2/3;object-fit:cover;border-radius:12px;background:linear-gradient(145deg,#30214a,#151522);border:1px solid #ffffff12}.poster-fallback{display:grid;place-items:center;color:#b49bea;font-size:2rem}
 .detail-hero{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:row;align-items:center;gap:clamp(18px,3vw,34px);min-height:340px;padding:clamp(18px,4vw,38px);margin:18px 0 22px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(90deg,#090910 0%,#090910e8 38%,#09091080 100%),linear-gradient(0deg,#090910 0%,transparent 75%),var(--panel);background-size:cover;background-position:center}.detail-hero-copy{position:relative;z-index:1;max-width:760px;flex:1;min-width:0}.detail-hero-copy h2{font-size:clamp(2rem,4vw,3.5rem);margin:8px 0 12px}.detail-backdrop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;opacity:.62}.detail-meta{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0;color:#e1d9f5}.meta-pill{padding:5px 10px;border:1px solid #ffffff24;border-radius:999px;background:#09091088;font-size:.86rem}.detail-overview{max-width:760px;color:#d0ccdc;font-size:1rem;line-height:1.7;margin:14px 0}.detail-credits{color:var(--muted);font-size:.9rem;margin:10px 0}.rating-distribution{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}.dist-row{display:grid;grid-template-columns:18px 1fr 24px;gap:10px;align-items:center;margin:5px 0;font-size:.85rem}.dist-track{height:8px;border-radius:9px;background:var(--line);overflow:hidden}.dist-fill{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--purple2),var(--purple))}.detail-heading{display:flex;align-items:center;gap:22px;margin:18px 0 22px}.detail-poster,.detail-poster-fallback{width:clamp(140px,20vw,230px);min-width:clamp(140px,20vw,230px);aspect-ratio:2/3;object-fit:cover;border-radius:16px;border:1px solid #ffffff18;box-shadow:0 14px 40px #0006}.detail-poster-fallback{display:grid;place-items:center;background:linear-gradient(145deg,#30214a,#151522);color:#b49bea;font-size:3rem}.detail-heading-copy{min-width:0}.detail-heading-copy h2{margin:0 0 14px;font-size:clamp(1.6rem,3vw,2.5rem)}
@@ -132,10 +132,43 @@ function detail() {
 <textarea id="msg" rows="3" maxlength="600" placeholder="What did you think?"></textarea><div class="row"><label><input type="checkbox" id="sp"> Contains spoilers</label><button class="main" data-act="post">Post</button></div>`;
 }
 
+function paintSuggestions(items) {
+  const box = $('#search-suggestions');
+  if (!box) return;
+  if (!items.length || !q.trim()) { box.classList.remove('show'); box.innerHTML = ''; return; }
+  box.innerHTML = items.map(item => {
+    const art = item.poster ? `<img src="${esc(item.poster)}" alt="" loading="lazy">` : '<span class="suggestion-placeholder">✦</span>';
+    return `<button class="suggestion" type="button" role="option" data-suggestion-id="${esc(item.id)}" data-suggestion-name="${esc(item.title)}" data-suggestion-type="${esc(item.type)}" data-suggestion-poster="${esc(item.poster || '')}">${art}<span class="suggestion-copy"><b>${esc(item.title)}</b><small>${esc(item.type)}${item.date ? ' · ' + esc(item.date.slice(0, 4)) : ''}</small></span><span class="suggestion-tag">${item.existing ? 'Open' : 'Add'}</span></button>`;
+  }).join('');
+  box.classList.add('show');
+}
+
+async function searchSuggestions(query) {
+  const requestId = ++suggestionRequest;
+  const needle = query.trim();
+  if (needle.length < 2) { paintSuggestions([]); return; }
+  const local = Object.entries(titles)
+    .filter(([, t]) => t.name.toLowerCase().includes(needle.toLowerCase()))
+    .slice(0, 5)
+    .map(([id, t]) => ({ id, title: t.name, type: t.type, poster: t.poster_url || posterLookup[id] || null, existing: true }));
+  paintSuggestions(local);
+  try {
+    const response = await fetch('/api/tmdb?query=' + encodeURIComponent(needle) + '&suggest=1');
+    if (!response.ok) return;
+    const data = await response.json();
+    if (requestId !== suggestionRequest || q.trim() !== needle) return;
+    const remote = (data.results || []).filter(item => !Object.entries(titles).some(([, t]) => t.name.toLowerCase() === item.title.toLowerCase() && t.type === item.type));
+    const combined = [...local, ...remote].slice(0, 7);
+    paintSuggestions(combined);
+  } catch (_) {
+    // Local title suggestions remain available if TMDB is temporarily unavailable.
+  }
+}
+
 function render() {
   const keep = {};
   ['msg', 'newname', 'auth-email'].forEach(i => { const e = $('#' + i); if (e) keep[i] = e.value; });
-  $('#app').innerHTML = `<header class="site-header"><div class="site-brand"><button class="brand-home" data-view="home" aria-label="Go to Immersion home" title="Go to home"><h1>Immersion</h1></button></div><div class="search-wrap"><input id="q" placeholder="Search" value="${esc(q)}" aria-label="Search movies and TV shows"><svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg></div><nav>${[['top', 'Top charts', 'Top charts'], ['mine', 'My diary', 'My diary']].map(([v, l, label]) => `<button data-view="${v}" aria-label="${label}" title="${label}" class="${v == view ? 'on' : ''}">${l}</button>`).join('')}${view == 'detail' ? '<button data-view="home" class="nav-back" aria-label="Back" title="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"></path><path d="m12 19-7-7 7-7"></path></svg></button>' : ''}<div class="profile-wrap"><button class="profile-button" data-act="profile" aria-label="Profile" title="Profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path></svg></button>${profileOpen ? `<div class="profile-panel">${authBox()}</div>` : ''}</div></nav></header>${view == 'home' ? home() : view == 'top' ? top_() : view == 'mine' ? mineView() : detail()}<div class="m" style="text-align:center;margin-top:34px;font-size:.78rem">Movie and TV information provided by TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</div>`;
+  $('#app').innerHTML = `<header class="site-header"><div class="site-brand"><button class="brand-home" data-view="home" aria-label="Go to Immersion home" title="Go to home"><h1>Immersion</h1></button></div><div class="search-wrap"><input id="q" placeholder="Search" value="${esc(q)}" aria-label="Search movies and TV shows"><svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg><div id="search-suggestions" class="suggestions" role="listbox" aria-label="Search suggestions"></div></div><nav>${[['top', 'Top charts', 'Top charts'], ['mine', 'My diary', 'My diary']].map(([v, l, label]) => `<button data-view="${v}" aria-label="${label}" title="${label}" class="${v == view ? 'on' : ''}">${l}</button>`).join('')}${view == 'detail' ? '<button data-view="home" class="nav-back" aria-label="Back" title="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"></path><path d="m12 19-7-7 7-7"></path></svg></button>' : ''}<div class="profile-wrap"><button class="profile-button" data-act="profile" aria-label="Profile" title="Profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path></svg></button>${profileOpen ? `<div class="profile-panel">${authBox()}</div>` : ''}</div></nav></header>${view == 'home' ? home() : view == 'top' ? top_() : view == 'mine' ? mineView() : detail()}<div class="m" style="text-align:center;margin-top:34px;font-size:.78rem">Movie and TV information provided by TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</div>`;
   ['msg', 'newname', 'auth-email'].forEach(i => { const e = $('#' + i); if (e && keep[i]) e.value = keep[i]; });
 }
 
@@ -210,6 +243,19 @@ document.addEventListener('click', async e => {
   if (!el) return;
   const d = el.dataset;
 
+  if (d.suggestionId) {
+    const existingId = Object.keys(titles).find(id => titles[id].name.toLowerCase() === d.suggestionName.toLowerCase() && titles[id].type === d.suggestionType);
+    if (existingId) { q = ''; open_(existingId); return; }
+    if (!requireAuth()) { alert('Please sign in to add this title to Immersion.'); return; }
+    const newId = 'tmdb-' + d.suggestionType.toLowerCase() + '-' + d.suggestionId;
+    const { error } = await sb.from('titles').insert({ id: newId, name: d.suggestionName, type: d.suggestionType, poster_url: d.suggestionPoster || null, created_by: sessionUser.id });
+    if (error && !String(error.message || '').toLowerCase().includes('duplicate')) { alert('Could not add title: ' + error.message); return; }
+    q = '';
+    await loadAllData();
+    if (d.suggestionPoster) posterLookup[newId] = d.suggestionPoster;
+    open_(newId);
+    return;
+  }
   if (d.view) { view = d.view; cur = null; profileOpen = false; render(); }
   else if (d.act == 'profile') { profileOpen = !profileOpen; render(); }
   else if (d.open) open_(d.open);

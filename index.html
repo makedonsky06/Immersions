@@ -170,22 +170,6 @@ label.s{display:grid;grid-template-columns:minmax(120px,10em) 1fr 2em;gap:12px;a
  .site-header .search-wrap{grid-column:1/-1;grid-row:2;width:100%;max-width:none}
  .site-header nav button{padding:9px 8px}
 }
-
-/* CSV import */
-.import-panel{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
-.import-panel h3{margin:0 0 8px}
-.import-file-label{display:inline-flex;align-items:center;justify-content:center;margin:10px 0;padding:10px 14px;border:1px solid #51436e;border-radius:11px;background:#211b31;color:#e8ddff;font-weight:700;cursor:pointer}
-#import-files{display:block;width:100%;padding:10px;background:#10101a;font-size:.84rem}
-#import-status{margin:10px 0;line-height:1.5}
-.import-summary{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.whitelist-panel{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}.whitelist-row{padding:8px 0;border-bottom:1px solid #ffffff10;font-size:.84rem;overflow-wrap:anywhere}.whitelist-row button{padding:6px 9px;font-size:.78rem}.import-summary>*{padding:6px 9px;border:1px solid var(--line);border-radius:9px;background:#ffffff08;font-size:.82rem}
-.import-samples{max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:11px;padding:7px;margin:8px 0}
-.import-samples>div{display:flex;justify-content:space-between;gap:8px;padding:7px;border-bottom:1px solid #ffffff0c;font-size:.82rem}
-.import-samples>div:last-child{border:0}
-.import-samples small{color:var(--muted);text-align:right}
-#import-confirm{width:100%;margin-top:8px}
-#import-confirm:disabled{opacity:.45;cursor:not-allowed}
-.import-errors{color:#ffb7b7;font-size:.8rem;margin:8px 0}
 </style></head><body><main id="app"></main>
 <script>
 const SUPABASE_URL = 'https://jnuaryyzulxwlknjifva.supabase.co';
@@ -203,11 +187,7 @@ let titleMetaLoading = new Set();
 let allRatings = []; // { user_id, title_id, scores, emotions }
 let allComments = []; // { id, user_id, author_email, title_id, body, contains_spoiler, created_at }
 let myWatchlist = new Set();
-let myWatched = [];
-let pendingImport = [];
 let sessionUser = null;
-let allowedUsers = [];
-const ADMIN_USER_ID = '1ef336e1-e400-4777-bcd1-7a363cdb4d28';
 let view = 'home', cur = null, filter = 'All', sort = '', draft = null, q = '';
 let note = 'Connecting to Supabase…';
 let suggestionTimer = null;
@@ -221,7 +201,7 @@ document.documentElement.dataset.theme = designTheme;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const avg = a => a.length ? a.reduce((x, y) => x + Number(y), 0) / a.length : null;
-const overall = r => r.scores?.Overall != null ? Number(r.scores.Overall) : avg(Object.values(r.scores || {}));
+const overall = r => avg(Object.values(r.scores || {}));
 const titleRatings = id => allRatings.filter(r => r.title_id === id);
 const score = (id, c) => avg(titleRatings(id).map(r => c ? r.scores?.[c] : overall(r)).filter(v => v != null));
 const fmt = v => v == null ? '–' : v.toFixed(1);
@@ -253,12 +233,14 @@ function card(id, extra = '') {
 }
 
 function authBox() {
-  if (sessionUser) return `<div class="card"><div class="row"><div><b>Signed in</b><div class="m">${esc(sessionUser.email)}</div><div class="m">Private member access</div></div><button data-act="signout">Sign out</button></div></div>`;
-  return `<div class="card"><h2>Immersion is private</h2><p class="m">This is a members-only space. Sign in with an email address already approved by the owner. New accounts are available by invitation only.</p>
+  if (sessionUser) {
+    return `<div class="card"><div class="row"><div><b>Signed in</b><div class="m">${esc(sessionUser.email)}</div><div class="m">Synced with Supabase</div></div><button data-act="signout">Sign out</button></div></div>`;
+  }
+  return `<div class="card"><h3>Sign in or create an account</h3><p class="m">Sign in with email to save ratings, emotions, watchlists, and comments.</p>
     <button class="google-login" type="button" data-act="google-login"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44Z"/><path fill="#4A90E2" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.3H5.8a20 20 0 0 0 0 17.8l6.8-5.3Z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8A19.4 19.4 0 0 0 24 4 20 20 0 0 0 5.8 15.1l6.8 5.3C14.2 15.6 18.7 12 24 12Z"/></svg>Continue with Google</button>
-    <div class="auth-divider"><span>or sign in with email</span></div>
-    <div class="auth-grid"><input id="auth-email" type="email" placeholder="you@example.com"><input id="auth-pass" type="password" placeholder="Password"></div>
-    <div class="chips"><button class="main" data-act="signin">Sign in</button><span id="auth-msg" class="m"></span></div></div>`;
+    <div class="auth-divider"><span>or continue with email</span></div>
+    <div class="auth-grid"><input id="auth-email" type="email" placeholder="you@example.com"><input id="auth-pass" type="password" placeholder="Password (6+ chars)"></div>
+    <div class="chips"><button class="main" data-act="signin">Sign in</button><button data-act="signup">Create account</button><span id="auth-msg" class="m"></span></div></div>`;
 }
 
 
@@ -267,11 +249,7 @@ function settingsBox() {
     '<button class="theme-choice ' + (designTheme === 'default' ? 'selected' : '') + '" data-theme="default"><span><b>Default</b><small>Original dark violet design</small></span><span>' + (designTheme === 'default' ? '✓' : '') + '</span></button>' +
     '<button class="theme-choice ' + (designTheme === 'doomsday' ? 'selected' : '') + '" data-theme="doomsday"><span><b>DOOMSDAY</b><small>Green. The arrival has begun.</small></span><span>' + (designTheme === 'doomsday' ? '✓' : '') + '</span></button>' +
     '<button class="theme-choice ' + (designTheme === 'dune' ? 'selected' : '') + '" data-theme="dune"><span><b>DUNE</b><small>Desert shadows, spice and gold.</small></span><span>' + (designTheme === 'dune' ? '✓' : '') + '</span></button>' +
-    '<button class="theme-choice ' + (designTheme === 'newyear' ? 'selected' : '') + '" data-theme="newyear"><span><b>NEW YEAR</b><small>Snow, pine and warm lights.</small></span><span>' + (designTheme === 'newyear' ? '✓' : '') + '</span></button>' +
-    '<div class="import-panel"><h3>Import your movie history</h3><p class="m">Bring your ratings, watched films and watchlist from Letterboxd or IMDb. Export CSV files from those services, then select one or more files here.</p>' +
-    '<label class="import-file-label" for="import-files">Choose CSV files</label><input id="import-files" type="file" accept=".csv,text/csv" multiple>' +
-    '<div id="import-status" class="m" aria-live="polite">Your files are read in this browser and are not uploaded to another service.</div><div id="import-preview"></div>' +
-    '<button id="import-confirm" class="main" data-act="import-confirm" disabled>Import selected data</button></div>' + (sessionUser && sessionUser.id === ADMIN_USER_ID ? '<div class="whitelist-panel"><h3>Access whitelist</h3><p class="m">Only these email addresses can sign in. Add someone here before they try Google Login.</p><div class="auth-grid"><input id="whitelist-email" type="email" placeholder="new.member@example.com"><button class="main" data-act="whitelist-add">Add member</button></div><div id="whitelist-status" class="m" aria-live="polite"></div>' + allowedUsers.map(email => '<div class="row whitelist-row"><span>' + esc(email) + '</span>' + (email === 'makedonsky133@gmail.com' ? '<span class="m">Owner</span>' : '<button data-act="whitelist-remove" data-email="' + esc(email) + '">Remove</button>') + '</div>').join('') + '</div>' : '') + '</div></div>';
+    '<button class="theme-choice ' + (designTheme === 'newyear' ? 'selected' : '') + '" data-theme="newyear"><span><b>NEW YEAR</b><small>Snow, pine and warm lights.</small></span><span>' + (designTheme === 'newyear' ? '✓' : '') + '</span></button></div>';
 }
 
 function home() {
@@ -295,7 +273,7 @@ function mineView() {
   const mineRs = allRatings.filter(r => r.user_id === sessionUser.id && titles[r.title_id]);
   const counts = {};
   mineRs.forEach(r => (r.emotions || []).forEach(e => counts[e] = (counts[e] || 0) + 1));
-  return `<h2>Your feelings so far</h2>${meter(mineRs)}<div class="chips">${Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([e, n]) => `<span class="card">${esc(e)} × ${n}</span>`).join('') || '<span class="m">Rate a title to see them.</span>'}</div><h2>Watched</h2>${myWatched.map(x => titles[x.title_id] ? card(x.title_id, x.watched_date ? '· ' + esc(x.watched_date) : '· Imported') : '').join('') || '<p class="m">No watched titles imported yet.</p>'}<h2>Watchlist</h2>${[...myWatchlist].filter(i => titles[i]).map(i => card(i)).join('') || '<p class="m">Nothing saved yet.</p>'}<h2>Rated by you</h2>${mineRs.map(r => card(r.title_id)).join('') || '<p class="m">No ratings yet.</p>'}`;
+  return `<h2>Your feelings so far</h2>${meter(mineRs)}<div class="chips">${Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([e, n]) => `<span class="card">${esc(e)} × ${n}</span>`).join('') || '<span class="m">Rate a title to see them.</span>'}</div><h2>Watchlist</h2>${[...myWatchlist].filter(i => titles[i]).map(i => card(i)).join('') || '<p class="m">Nothing saved yet.</p>'}<h2>Rated by you</h2>${mineRs.map(r => card(r.title_id)).join('') || '<p class="m">No ratings yet.</p>'}`;
 }
 
 function detail() {
@@ -391,7 +369,6 @@ async function searchSuggestions(query) {
 function render() {
   const keep = {};
   ['msg', 'newname', 'auth-email'].forEach(i => { const e = $('#' + i); if (e) keep[i] = e.value; });
-  if (!sessionUser) { $('#app').innerHTML = '<header class="site-header"><div class="site-brand"><h1>Immersion</h1></div></header>' + authBox(); return; }
   $('#app').innerHTML = `<header class="site-header"><div class="site-brand"><button class="brand-home" data-view="home" aria-label="Go to Immersion home" title="Go to home"><h1>Immersion</h1></button></div><div class="search-wrap"><input id="q" placeholder="Search" value="${esc(q)}" aria-label="Search movies and TV shows"><svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg><div id="search-suggestions" class="suggestions" role="listbox" aria-label="Search suggestions"></div></div><nav>${[['top', 'Top charts', 'Top charts'], ['mine', 'My diary', 'My diary']].map(([v, l, label]) => `<button data-view="${v}" aria-label="${label}" title="${label}" class="${v == view ? 'on' : ''}">${l}</button>`).join('')}${view == 'detail' ? '<button data-view="home" class="nav-back" aria-label="Back" title="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"></path><path d="m12 19-7-7 7-7"></path></svg></button>' : ''}<div class="site-settings-wrap"><button class="settings-button" data-act="settings" aria-label="Settings" title="Settings">⚙ <span>Settings</span></button>${settingsOpen ? settingsBox() : ""}</div><div class="profile-wrap"><button class="profile-button" data-act="profile" aria-label="Profile" title="Profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path></svg></button>${profileOpen ? `<div class="profile-panel">${authBox()}</div>` : ''}</div></nav></header>${view == 'home' ? home() : view == 'top' ? top_() : view == 'mine' ? mineView() : detail()}<div class="m" style="text-align:center;margin-top:34px;font-size:.78rem">Movie and TV information provided by TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</div>`;
   ['msg', 'newname', 'auth-email'].forEach(i => { const e = $('#' + i); if (e && keep[i]) e.value = keep[i]; });
 }
@@ -426,169 +403,7 @@ async function loadTitleMeta(id) {
   }
 }
 
-
-function parseImportCsv(text) {
-  const rows = [];
-  let row = [], cell = '', quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (quoted) {
-      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
-      else if (ch === '"') quoted = false;
-      else cell += ch;
-    } else if (ch === '"') quoted = true;
-    else if (ch === ',') { row.push(cell); cell = ''; }
-    else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
-    else if (ch !== '\r') cell += ch;
-  }
-  if (cell.length || row.length) { row.push(cell); rows.push(row); }
-  if (!rows.length) return [];
-  const headers = rows.shift().map(x => String(x || '').replace(/^\uFEFF/, '').trim());
-  return rows.filter(r => r.some(v => String(v || '').trim())).map(r => {
-    const item = {};
-    headers.forEach((h, i) => { item[h.toLowerCase()] = String(r[i] || '').trim(); });
-    return item;
-  });
-}
-function importType(value) {
-  const t = String(value || '').toLowerCase();
-  return t.includes('tv') || t.includes('series') ? 'TV' : 'Movie';
-}
-function normalizeImportRows(filesData) {
-  const merged = new Map();
-  let sourceSeen = 'Import';
-  for (const file of filesData) {
-    const name = file.name.toLowerCase();
-    const records = parseImportCsv(file.text);
-    const firstRow = records[0] || {};
-    const letterboxdFormat = Object.prototype.hasOwnProperty.call(firstRow, 'letterboxd uri') || Object.prototype.hasOwnProperty.call(firstRow, 'name');
-    const platform = letterboxdFormat || name.includes('letterboxd') || name.includes('diary') || name.includes('watched') ? 'Letterboxd' : 'IMDb';
-    sourceSeen = platform;
-    const watchlistFile = name.includes('watchlist');
-    const diaryFile = name.includes('diary') || name.includes('checkin') || name.includes('watched');
-    for (const r of records) {
-      const title = r.title || r.name || r.original_title || '';
-      if (!title) continue;
-      const yearText = r.year || r['release year'] || '';
-      const year = /^\d{4}/.test(yearText) ? yearText.slice(0, 4) : '';
-      const type = importType(r['title type'] || r.type || r['media type']);
-      const ratingRaw = r['your rating'] || r.rating10 || r.rating || '';
-      let rating = Number(String(ratingRaw).replace(',', '.'));
-      if (!Number.isFinite(rating) || rating <= 0 || rating > 10) rating = null;
-      else if (!r['your rating'] && !r.rating10 && rating <= 5) rating = rating * 2;
-      const dateRaw = r['watched date'] || (diaryFile ? (r.date || r['date watched'] || '') : '');
-      const date = /^\d{4}-\d{2}-\d{2}$/.test(dateRaw) ? dateRaw : '';
-      const isWatchlist = watchlistFile;
-      const isWatched = !isWatchlist && (diaryFile || rating !== null || name.includes('ratings'));
-      const key = normalizeTitle(title) + '|' + year + '|' + type;
-      const old = merged.get(key) || { title, year, type, rating: null, watched: false, watchedDate: '', watchlist: false, source: platform };
-      if (rating !== null) old.rating = rating;
-      old.watched = old.watched || isWatched;
-      old.watchedDate = date || old.watchedDate;
-      old.watchlist = old.watchlist || isWatchlist;
-      old.source = platform;
-      merged.set(key, old);
-    }
-  }
-  return [...merged.values()];
-}
-async function previewImportFiles(fileList) {
-  const status = document.getElementById('import-status');
-  const preview = document.getElementById('import-preview');
-  const confirm = document.getElementById('import-confirm');
-  pendingImport = [];
-  if (!fileList || !fileList.length) { if (status) status.textContent = 'Choose one or more CSV files.'; if (preview) preview.innerHTML = ''; if (confirm) confirm.disabled = true; return; }
-  const files = [...fileList];
-  if (files.some(f => f.size > 10 * 1024 * 1024)) { status.textContent = 'Each CSV must be smaller than 10 MB.'; confirm.disabled = true; return; }
-  try {
-    const data = await Promise.all(files.map(async f => ({ name: f.name, text: await f.text() })));
-    pendingImport = normalizeImportRows(data);
-    const rated = pendingImport.filter(x => x.rating !== null).length;
-    const watched = pendingImport.filter(x => x.watched).length;
-    const watchlist = pendingImport.filter(x => x.watchlist).length;
-    status.textContent = pendingImport.length + ' unique titles found across ' + files.length + ' file(s). Review the summary, then import.';
-    preview.innerHTML = '<div class="import-summary"><b>' + pendingImport.length + ' titles</b><span>' + rated + ' ratings</span><span>' + watched + ' watched</span><span>' + watchlist + ' watchlist</span></div>' +
-      '<div class="import-samples">' + pendingImport.slice(0, 6).map(x => '<div><span>' + esc(x.title) + (x.year ? ' (' + esc(x.year) + ')' : '') + '</span><small>' + esc(x.type) + (x.rating !== null ? ' · ' + fmt(x.rating) + '/10' : '') + (x.watched ? ' · Watched' : '') + (x.watchlist ? ' · Watchlist' : '') + '</small></div>').join('') + '</div>' +
-      (pendingImport.length > 6 ? '<p class="m">Showing 6 of ' + pendingImport.length + ' titles.</p>' : '');
-    confirm.disabled = pendingImport.length === 0;
-    confirm.textContent = 'Import ' + pendingImport.length + ' titles';
-  } catch (error) {
-    pendingImport = [];
-    status.textContent = 'Could not read the selected CSV: ' + error.message;
-    preview.innerHTML = '';
-    confirm.disabled = true;
-  }
-}
-async function commitImport() {
-  if (!requireAuth()) return;
-  if (!pendingImport.length) return;
-  const status = document.getElementById('import-status');
-  const confirm = document.getElementById('import-confirm');
-  if (confirm) { confirm.disabled = true; confirm.textContent = 'Importing…'; }
-  if (status) status.textContent = 'Importing your titles and personal history. Keep this page open…';
-  const existingRatings = new Set(allRatings.filter(r => r.user_id === sessionUser.id).map(r => r.title_id));
-  let addedTitles = 0, addedRatings = 0, addedWatched = 0, addedWatchlist = 0, errors = [];
-  for (const item of pendingImport) {
-    try {
-      let titleId = findExistingTitle(item.title, item.type);
-      if (!titleId) {
-        const slug = normalizeTitle(item.title).slice(0, 72) || 'title';
-        titleId = 'import-' + item.type.toLowerCase() + '-' + slug + '-' + (item.year || 'unknown');
-        const { error } = await sb.from('titles').insert({ id: titleId, name: item.title, type: item.type, created_by: sessionUser.id });
-        if (error && error.code !== '23505') throw error;
-        addedTitles++;
-      }
-      if (item.watched) {
-        const { error } = await sb.from('watched').upsert({ user_id: sessionUser.id, title_id: titleId, watched_date: item.watchedDate || null, source: item.source }, { onConflict: 'user_id,title_id' });
-        if (error) throw error;
-        addedWatched++;
-      }
-      if (item.watchlist) {
-        const { error } = await sb.from('watchlist').upsert({ user_id: sessionUser.id, title_id: titleId }, { onConflict: 'user_id,title_id' });
-        if (error) throw error;
-        addedWatchlist++;
-      }
-      if (item.rating !== null && !existingRatings.has(titleId)) {
-        const { error } = await sb.from('ratings').upsert({ user_id: sessionUser.id, title_id: titleId, scores: { Overall: item.rating }, emotions: [], updated_at: new Date().toISOString() }, { onConflict: 'user_id,title_id' });
-        if (error) throw error;
-        existingRatings.add(titleId);
-        addedRatings++;
-      }
-    } catch (error) {
-      errors.push(item.title + ': ' + (error.message || 'Import failed'));
-    }
-  }
-  pendingImport = [];
-  await loadAllData();
-  const summary = 'Import complete: ' + addedTitles + ' new titles, ' + addedWatched + ' watched entries, ' + addedRatings + ' ratings, ' + addedWatchlist + ' watchlist entries.' + (errors.length ? ' ' + errors.length + ' item(s) could not be imported.' : '');
-  const newStatus = document.getElementById('import-status');
-  if (newStatus) newStatus.textContent = summary;
-  const newPreview = document.getElementById('import-preview');
-  if (newPreview) newPreview.innerHTML = errors.length ? '<div class="import-errors">' + errors.slice(0, 5).map(x => '<div>' + esc(x) + '</div>').join('') + '</div>' : '';
-  const newConfirm = document.getElementById('import-confirm');
-  if (newConfirm) { newConfirm.disabled = true; newConfirm.textContent = 'Import selected data'; }
-}
-
 async function loadAllData() {
-  allowedUsers = [];
-  if (!sessionUser) {
-    titles = {}; allRatings = []; allComments = []; myWatchlist = new Set(); myWatched = [];
-    note = 'Sign in with an approved account to access Immersion.';
-    render();
-    return;
-  }
-  const { data: access, error: accessError } = await sb.rpc('is_current_user_allowed');
-  if (accessError || access !== true) {
-    sessionUser = null;
-    await sb.auth.signOut();
-    note = 'This account is not on the Immersion access list. Ask the owner for an invitation.';
-    render();
-    return;
-  }
-  if (sessionUser.id === ADMIN_USER_ID) {
-    const { data: members } = await sb.from('allowed_users').select('email').order('email');
-    allowedUsers = (members || []).map(x => x.email);
-  }
   const [tRes, rRes, cRes] = await Promise.all([
     sb.from('titles').select('id, name, type, poster_url').order('created_at', { ascending: true }),
     sb.from('ratings').select('user_id, title_id, scores, emotions'),
@@ -608,18 +423,15 @@ async function loadAllData() {
       if (result.poster) posterLookup[id] = result.poster;
     } catch (_) {}
   }));
+
   myWatchlist = new Set();
-  myWatched = [];
-  const [wRes, hRes] = await Promise.all([
-    sb.from('watchlist').select('title_id').eq('user_id', sessionUser.id),
-    sb.from('watched').select('title_id, watched_date, source').eq('user_id', sessionUser.id).order('watched_date', { ascending: false })
-  ]);
-  if (!wRes.error && wRes.data) wRes.data.forEach(x => myWatchlist.add(x.title_id));
-  if (!hRes.error && hRes.data) myWatched = hRes.data;
-  note = `Signed in as ${sessionUser.email} — private member access enabled.`;
+  if (sessionUser) {
+    const wRes = await sb.from('watchlist').select('title_id').eq('user_id', sessionUser.id);
+    if (!wRes.error && wRes.data) wRes.data.forEach(x => myWatchlist.add(x.title_id));
+  }
+  note = sessionUser ? `Signed in as ${sessionUser.email} — synced with Supabase.` : 'Browse freely, or sign in above to save your ratings and comments.';
   render();
 }
-
 
 function requireAuth(msgEl) {
   if (sessionUser) return true;
@@ -703,7 +515,6 @@ document.addEventListener('click', async e => {
   }
   if (d.view) { view = d.view; cur = null; profileOpen = false; settingsOpen = false; render(); }
   else if (d.act == 'profile') { profileOpen = !profileOpen; settingsOpen = false; render(); }
-  else if (d.act == 'import-confirm') { await commitImport(); }
   else if (d.act == 'settings') { settingsOpen = !settingsOpen; profileOpen = false; render(); }
   else if (d.open) open_(d.open);
   else if (d.f) { filter = d.f; render(); }
@@ -722,34 +533,19 @@ document.addEventListener('click', async e => {
     });
     if (error && msg) msg.textContent = error.message;
   }
-  else if (d.act == 'signin') {
+  else if (d.act == 'signin' || d.act == 'signup') {
     const email = ($('#auth-email')?.value || '').trim();
     const password = $('#auth-pass')?.value || '';
     const msg = $('#auth-msg');
-    if (!email || !password) { if (msg) msg.textContent = 'Enter your email and password.'; return; }
-    if (msg) msg.textContent = 'Signing in…';
-    const res = await sb.auth.signInWithPassword({ email, password });
-    if (res.error && msg) msg.textContent = res.error.message;
-  }
-  else if (d.act == 'whitelist-add') {
-    if (!sessionUser || sessionUser.id !== ADMIN_USER_ID) return;
-    const email = ($('#whitelist-email')?.value || '').trim().toLowerCase();
-    const status = $('#whitelist-status');
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) { if (status) status.textContent = 'Enter a valid email address.'; return; }
-    const { error } = await sb.from('allowed_users').insert({ email, added_by: sessionUser.id });
-    if (error) { if (status) status.textContent = error.code === '23505' ? 'This email is already on the list.' : error.message; return; }
-    allowedUsers = [...new Set([...allowedUsers, email])].sort();
-    render();
-  }
-  else if (d.act == 'whitelist-remove') {
-    if (!sessionUser || sessionUser.id !== ADMIN_USER_ID) return;
-    const email = el.dataset.email || '';
-    if (!email || email === 'makedonsky133@gmail.com') return;
-    const { error } = await sb.from('allowed_users').delete().eq('email', email);
-    const status = $('#whitelist-status');
-    if (error) { if (status) status.textContent = error.message; return; }
-    allowedUsers = allowedUsers.filter(x => x !== email);
-    render();
+    if (!email || password.length < 6) { if (msg) msg.textContent = 'Enter email and a 6+ char password.'; return; }
+    if (msg) msg.textContent = 'Working…';
+    const res = d.act == 'signin'
+      ? await sb.auth.signInWithPassword({ email, password })
+      : await sb.auth.signUp({ email, password });
+    if (res.error) { if (msg) msg.textContent = res.error.message; return; }
+    if (d.act == 'signup' && !res.data.session) {
+      if (msg) msg.textContent = 'Check your email to confirm your account, then sign in.';
+    }
   }
   else if (d.act == 'signout') {
     await sb.auth.signOut();
@@ -786,8 +582,7 @@ document.addEventListener('click', async e => {
     const status = $('#saved');
     if (!requireAuth(status)) return;
     if (!Object.keys(draft.scores).length) { if (status) status.textContent = 'Move at least one slider first.'; return; }
-    const nativeScores = { ...draft.scores }; delete nativeScores.Overall;
-    const payload = { user_id: sessionUser.id, title_id: cur, scores: nativeScores, emotions: [...draft.emotions], updated_at: new Date().toISOString() };
+    const payload = { user_id: sessionUser.id, title_id: cur, scores: { ...draft.scores }, emotions: [...draft.emotions], updated_at: new Date().toISOString() };
     const { error } = await sb.from('ratings').upsert(payload, { onConflict: 'user_id,title_id' });
     if (error) { if (status) status.textContent = 'Error: ' + error.message; return; }
     await loadAllData();
@@ -840,11 +635,6 @@ document.addEventListener('input', e => {
   }
 });
 
-
-document.addEventListener('change', e => {
-  if (e.target && e.target.id === 'import-files') previewImportFiles(e.target.files);
-});
-
 sb.auth.onAuthStateChange(async (_event, session) => {
   sessionUser = session?.user || null;
   profileOpen = false;
@@ -858,28 +648,96 @@ sb.auth.onAuthStateChange(async (_event, session) => {
   await loadAllData();
 })();
 </script><canvas id="snow" aria-hidden="true"></canvas>
+<div id="xmas"><button id="xm-music" type="button">♪ Music: off</button><button id="xm-man" type="button">⛄ Build snowman</button><button id="xm-clear" type="button">Clear</button></div>
+<style>
+#xmas{display:none;position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:210;gap:6px}
+:root[data-theme="newyear"] #xmas{display:flex}
+.snowman{display:none;position:fixed;width:90px;height:140px;z-index:205;cursor:grab;touch-action:none;user-select:none}
+:root[data-theme="newyear"] .snowman{display:block}
+</style>
 <script>
 (() => {
   const c = document.getElementById('snow'), x = c.getContext('2d');
-  let flakes = [], w = 0, h = 0;
+  const on = () => document.documentElement.dataset.theme === 'newyear';
+  let flakes = [], w = 0, h = 0, mx = -999, my = -999;
+  const flake = y => ({ x: Math.random() * w, y, r: 1 + Math.random() * 2.5, p: Math.random() * 6, vx: 0, vy: 0 });
   const resize = () => {
     w = c.width = innerWidth; h = c.height = innerHeight;
-    flakes = Array.from({ length: Math.min(140, Math.round(w / 9)) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * 2.5, p: Math.random() * 6 }));
+    flakes = Array.from({ length: Math.min(160, Math.round(w / 7)) }, () => flake(Math.random() * h));
   };
   addEventListener('resize', resize);
   resize();
+  const point = e => { mx = e.clientX; my = e.clientY; };
+  addEventListener('pointermove', point);
+  addEventListener('pointerdown', point);
+  addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') mx = my = -999; });
   (function draw(t = 0) {
     requestAnimationFrame(draw);
-    if (document.documentElement.dataset.theme !== 'newyear') return;
+    if (!on()) return;
     x.clearRect(0, 0, w, h);
-    x.fillStyle = 'rgba(255,255,255,.8)';
+    x.fillStyle = 'rgba(255,255,255,.85)';
     for (const f of flakes) {
-      f.y += 0.3 + f.r * 0.25;
-      f.x += Math.sin(t / 1200 + f.p) * 0.35;
-      if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
+      const dx = f.x - mx, dy = f.y - my, d = Math.hypot(dx, dy);
+      if (d < 90 && d > 0) { f.vx += dx / d * 0.6; f.vy += dy / d * 0.6; }
+      f.vx *= 0.93; f.vy *= 0.93;
+      f.x += Math.sin(t / 1200 + f.p) * 0.35 + f.vx;
+      f.y += 0.3 + f.r * 0.25 + f.vy;
+      if (f.y > h || f.x < -10 || f.x > w + 10) Object.assign(f, flake(-5));
       x.beginPath(); x.arc(f.x, f.y, f.r, 0, 7); x.fill();
     }
   })();
+
+  // Snowman: each tap adds the next part; drag to move it
+  const PARTS = [
+    '<circle cx="45" cy="112" r="27" fill="#f4f8ff"/>',
+    '<circle cx="45" cy="73" r="20" fill="#f4f8ff"/>',
+    '<circle cx="45" cy="42" r="15" fill="#f4f8ff"/>',
+    '<g fill="#222"><circle cx="40" cy="39" r="2"/><circle cx="50" cy="39" r="2"/><circle cx="45" cy="68" r="2"/><circle cx="45" cy="78" r="2"/></g><path d="M45 43l14 4-14 2z" fill="#f28c28"/>',
+    '<path d="M34 30h22M37 29V12h16v17" stroke="#222" stroke-width="5" fill="#222"/><path d="M27 70L6 55M63 70l21-15" stroke="#8b5a2b" stroke-width="4"/>'
+  ];
+  let man = null, step = 0;
+  document.getElementById('xm-man').onclick = () => {
+    if (!man || step === PARTS.length) {
+      man = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      man.setAttribute('class', 'snowman');
+      man.setAttribute('viewBox', '0 0 90 140');
+      const n = document.querySelectorAll('.snowman').length;
+      man.style.left = (10 + (n * 80) % Math.max(80, innerWidth - 110)) + 'px';
+      man.style.top = (innerHeight - 210) + 'px';
+      const el = man;
+      el.onpointerdown = e => {
+        const oy = e.clientY - parseFloat(el.style.top);
+        const sx = e.clientX - parseFloat(el.style.left);
+        el.setPointerCapture(e.pointerId);
+        el.onpointermove = m => { el.style.left = (m.clientX - sx) + 'px'; el.style.top = (m.clientY - oy) + 'px'; };
+        el.onpointerup = el.onpointercancel = () => el.onpointermove = null;
+      };
+      document.body.appendChild(el);
+      step = 0;
+    }
+    man.insertAdjacentHTML('beforeend', PARTS[step++]);
+  };
+  document.getElementById('xm-clear').onclick = () => { document.querySelectorAll('.snowman').forEach(e => e.remove()); man = null; };
+
+  // Jingle Bells (public domain), played by the browser, no audio file needed
+  const NOTES = 'E E E- E E E- E G C D E--- F F F F F E E E E D D E D- G-'.split(' ');
+  const HZ = { C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99 };
+  let audio = null, timer = 0, i = 0;
+  const btn = document.getElementById('xm-music');
+  function play() {
+    const n = NOTES[i++ % NOTES.length], len = n.length * 0.28;
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.type = 'triangle'; o.frequency.value = HZ[n[0]];
+    g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
+    timer = setTimeout(play, len * 1000);
+  }
+  function stop() { clearTimeout(timer); if (audio) audio.close(); audio = null; btn.textContent = '♪ Music: off'; }
+  btn.onclick = () => {
+    if (audio) return stop();
+    audio = new (window.AudioContext || window.webkitAudioContext)(); i = 0; btn.textContent = '♪ Music: on'; play();
+  };
+  new MutationObserver(() => { if (!on()) stop(); }).observe(document.documentElement, { attributeFilter: ['data-theme'] });
 })();
 </script>
 </body></html>

@@ -458,11 +458,13 @@ function normalizeImportRows(filesData) {
   let sourceSeen = 'Import';
   for (const file of filesData) {
     const name = file.name.toLowerCase();
-    const platform = name.includes('letterboxd') || name.includes('diary') || name.includes('watched') ? 'Letterboxd' : 'IMDb';
+    const records = parseImportCsv(file.text);
+    const firstRow = records[0] || {};
+    const letterboxdFormat = Object.prototype.hasOwnProperty.call(firstRow, 'letterboxd uri') || Object.prototype.hasOwnProperty.call(firstRow, 'name');
+    const platform = letterboxdFormat || name.includes('letterboxd') || name.includes('diary') || name.includes('watched') ? 'Letterboxd' : 'IMDb';
     sourceSeen = platform;
     const watchlistFile = name.includes('watchlist');
     const diaryFile = name.includes('diary') || name.includes('checkin') || name.includes('watched');
-    const records = parseImportCsv(file.text);
     for (const r of records) {
       const title = r.title || r.name || r.original_title || '';
       if (!title) continue;

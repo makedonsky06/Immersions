@@ -654,7 +654,8 @@ sb.auth.onAuthStateChange(async (_event, session) => {
 .gunmode .snowman{cursor:crosshair}
 .bit{position:fixed;width:9px;height:9px;border-radius:50%;background:#fff;pointer-events:none;z-index:220}
 #xmas{display:none;flex-wrap:wrap;justify-content:flex-end;left:12px;pointer-events:none;position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:210;gap:6px}
-:root[data-theme="newyear"] #xmas{display:flex}
+:root[data-theme="newyear"] #xmas,:root[data-theme="doomsday"] #xmas,:root[data-theme="dune"] #xmas{display:flex}
+:root:not([data-theme="newyear"]) #xmas button:not(#xm-music){display:none}
 .snowman{display:none;position:fixed;width:90px;height:140px;z-index:205;cursor:grab;touch-action:none;user-select:none}
 :root[data-theme="newyear"] .snowman{display:block}
 </style>
@@ -752,17 +753,27 @@ sb.auth.onAuthStateChange(async (_event, session) => {
     }
   }, true);
 
-  // Jingle Bells (public domain), played by the browser, no audio file needed
-  const NOTES = 'E E E- E E E- E G C D E--- F F F F F E E E E D D E D- G-'.split(' ');
-  const HZ = { C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99 };
+  // Music made by the browser: Jingle Bells (public domain) and two original tunes
+  const TRACKS = {
+    newyear: { step: 0.28, wave: 'triangle', vol: 0.12, notes: '64 64 64:2 64 64 64:2 64 67 60 62 64:4 65 65 65 65 65 64 64 64 64 62 62 64 62:2 67:2' },
+    doomsday: { step: 0.2, wave: 'sawtooth', vol: 0.06, fifth: 7, notes: '40 40 0 43 40 0 45:2 40 40 0 47 45 43 40:2 38 38 0 40:3 0:2' },
+    dune: { step: 0.45, wave: 'sine', vol: 0.14, drone: 50, notes: '62:3 63 66:2 63 62:4 0 69:3 70 69 67 66:2 63 62:5 0:2' }
+  };
   let audio = null, timer = 0, i = 0;
   const btn = document.getElementById('xm-music');
-  function play() {
-    const n = NOTES[i++ % NOTES.length], len = n.length * 0.28;
+  function tone(midi, len, wave, vol) {
     const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
-    o.type = 'triangle'; o.frequency.value = HZ[n[0]];
-    g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    o.type = wave; o.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, t + len);
     o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
+  }
+  function play() {
+    const k = TRACKS[document.documentElement.dataset.theme], list = k.notes.split(' ');
+    if (k.drone && i % list.length === 0) tone(k.drone, list.reduce((n, v) => n + +(v.split(':')[1] || 1), 0) * k.step, 'triangle', 0.08);
+    const [midi, beats = 1] = list[i++ % list.length].split(':').map(Number), len = beats * k.step;
+    if (midi) { tone(midi, len, k.wave, k.vol); if (k.fifth) tone(midi + k.fifth, len, k.wave, k.vol); }
     timer = setTimeout(play, len * 1000);
   }
   function stop() { clearTimeout(timer); if (audio) audio.close(); audio = null; btn.textContent = '♪ Music: off'; }
@@ -770,7 +781,7 @@ sb.auth.onAuthStateChange(async (_event, session) => {
     if (audio) return stop();
     audio = new (window.AudioContext || window.webkitAudioContext)(); i = 0; btn.textContent = '♪ Music: on'; play();
   };
-  new MutationObserver(() => { if (!on()) stop(); }).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+  new MutationObserver(stop).observe(document.documentElement, { attributeFilter: ['data-theme'] });
 })();
 </script>
 </body></html>

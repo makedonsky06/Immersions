@@ -122,6 +122,24 @@ label.s{display:grid;grid-template-columns:minmax(120px,10em) 1fr 2em;gap:12px;a
 .site-header .search-wrap .search-icon{pointer-events:none}
 .site-header .settings-panel{z-index:60}
 @media(max-width:760px){.site-header{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto}.site-header .search-wrap{grid-column:1/-1;grid-row:2;z-index:90}.site-header nav{grid-column:2;grid-row:1;z-index:20}}
+
+/* New Year appearance */
+:root[data-theme="newyear"]{color-scheme:dark;--bg:#081426;--panel:#0f1f38;--panel2:#172b4a;--ink:#f4f8ff;--muted:#a9bbd6;--line:#2b4468;--purple:#e4574f;--purple2:#a92331}
+:root[data-theme="newyear"] body{background:radial-gradient(ellipse at 50% -20%,#1d4a7a 0,transparent 55%),var(--bg)}
+:root[data-theme="newyear"] #app:before{content:"";display:block;height:10px;margin:-14px 0 14px;background:radial-gradient(circle,#ffd36b 3px,#ffd36b44 5px,transparent 6px) 0 0/48px 10px,radial-gradient(circle,#ff6b63 3px,#ff6b6344 5px,transparent 6px) 16px 0/48px 10px,radial-gradient(circle,#6fe0a0 3px,#6fe0a044 5px,transparent 6px) 32px 0/48px 10px}
+:root[data-theme="newyear"] button.on,:root[data-theme="newyear"] .main{background:linear-gradient(135deg,#e4574f,#a92331);color:#fff;box-shadow:0 5px 18px #a9233155}
+:root[data-theme="newyear"] nav button.on,:root[data-theme="newyear"] .theme-choice.selected,:root[data-theme="newyear"] .level-tab.active,:root[data-theme="newyear"] .rating-editor label.s b{background:#4a2033;color:#ffe9ea}
+:root[data-theme="newyear"] nav,:root[data-theme="newyear"] .card,:root[data-theme="newyear"] .settings-panel,:root[data-theme="newyear"] .level-tab:not(.active){background:var(--panel)}
+:root[data-theme="newyear"] input:focus,:root[data-theme="newyear"] textarea:focus,:root[data-theme="newyear"] select:focus{border-color:#ffd36b;box-shadow:0 0 0 3px #ffd36b22}
+:root[data-theme="newyear"] .score,:root[data-theme="newyear"] .editor-kicker{color:#ffd36b}
+:root[data-theme="newyear"] .rating-editor input[type=range]{background:linear-gradient(90deg,#a92331 0%,#e4574f var(--range-progress),#2b4468 var(--range-progress),#2b4468 100%)}
+:root[data-theme="newyear"] .rating-editor input[type=range]::-webkit-slider-thumb{background:#ffd36b}
+:root[data-theme="newyear"] .rating-editor input[type=range]::-moz-range-thumb{background:#ffd36b}
+:root[data-theme="newyear"] .dist-fill{background:linear-gradient(90deg,#a92331,#ffd36b)}
+:root[data-theme="newyear"] .detail-hero{background:linear-gradient(90deg,#081426 0%,#081426e8 38%,#08142680 100%),linear-gradient(0deg,#081426 0%,transparent 75%),var(--panel)}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:200;display:none}
+:root[data-theme="newyear"] #snow{display:block}
+@media(prefers-reduced-motion:reduce){:root[data-theme="newyear"] #snow{display:none}}
 </style></head><body><main id="app"></main>
 <script>
 const SUPABASE_URL = 'https://jnuaryyzulxwlknjifva.supabase.co';
@@ -147,7 +165,7 @@ let suggestionRequest = 0;
 let profileOpen = false;
 let settingsOpen = false;
 let detailLevel = 0;
-let designTheme = (() => { try { const saved = localStorage.getItem('immersion-design'); return ['doomsday','dune'].includes(saved) ? saved : 'default'; } catch (_) { return 'default'; } })();
+let designTheme = (() => { try { const saved = localStorage.getItem('immersion-design'); return ['doomsday','dune','newyear'].includes(saved) ? saved : 'default'; } catch (_) { return 'default'; } })();
 document.documentElement.dataset.theme = designTheme;
 
 const $ = s => document.querySelector(s);
@@ -200,7 +218,8 @@ function settingsBox() {
   return '<div class="settings-panel"><h3>Appearance</h3><p class="m">Choose the atmosphere of Immersion. This setting is saved on this device.</p>' +
     '<button class="theme-choice ' + (designTheme === 'default' ? 'selected' : '') + '" data-theme="default"><span><b>Default</b><small>Original dark violet design</small></span><span>' + (designTheme === 'default' ? '✓' : '') + '</span></button>' +
     '<button class="theme-choice ' + (designTheme === 'doomsday' ? 'selected' : '') + '" data-theme="doomsday"><span><b>DOOMSDAY</b><small>Green. The arrival has begun.</small></span><span>' + (designTheme === 'doomsday' ? '✓' : '') + '</span></button>' +
-    '<button class="theme-choice ' + (designTheme === 'dune' ? 'selected' : '') + '" data-theme="dune"><span><b>DUNE</b><small>Desert shadows, spice and gold.</small></span><span>' + (designTheme === 'dune' ? '✓' : '') + '</span></button></div>';
+    '<button class="theme-choice ' + (designTheme === 'dune' ? 'selected' : '') + '" data-theme="dune"><span><b>DUNE</b><small>Desert shadows, spice and gold.</small></span><span>' + (designTheme === 'dune' ? '✓' : '') + '</span></button>' +
+    '<button class="theme-choice ' + (designTheme === 'newyear' ? 'selected' : '') + '" data-theme="newyear"><span><b>NEW YEAR</b><small>Snow, pine and warm lights.</small></span><span>' + (designTheme === 'newyear' ? '✓' : '') + '</span></button></div>';
 }
 
 function home() {
@@ -434,7 +453,7 @@ document.addEventListener('click', async e => {
   const d = el.dataset;
 
   if (d.theme) {
-    designTheme = ['doomsday','dune'].includes(d.theme) ? d.theme : 'default';
+    designTheme = ['doomsday','dune','newyear'].includes(d.theme) ? d.theme : 'default';
     try { localStorage.setItem('immersion-design', designTheme); } catch (_) {}
     document.documentElement.dataset.theme = designTheme;
     settingsOpen = true;
@@ -598,4 +617,29 @@ sb.auth.onAuthStateChange(async (_event, session) => {
   sessionUser = data?.session?.user || null;
   await loadAllData();
 })();
-</script></body></html>
+</script><canvas id="snow" aria-hidden="true"></canvas>
+<script>
+(() => {
+  const c = document.getElementById('snow'), x = c.getContext('2d');
+  let flakes = [], w = 0, h = 0;
+  const resize = () => {
+    w = c.width = innerWidth; h = c.height = innerHeight;
+    flakes = Array.from({ length: Math.min(140, Math.round(w / 9)) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * 2.5, p: Math.random() * 6 }));
+  };
+  addEventListener('resize', resize);
+  resize();
+  (function draw(t = 0) {
+    requestAnimationFrame(draw);
+    if (document.documentElement.dataset.theme !== 'newyear') return;
+    x.clearRect(0, 0, w, h);
+    x.fillStyle = 'rgba(255,255,255,.8)';
+    for (const f of flakes) {
+      f.y += 0.3 + f.r * 0.25;
+      f.x += Math.sin(t / 1200 + f.p) * 0.35;
+      if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
+      x.beginPath(); x.arc(f.x, f.y, f.r, 0, 7); x.fill();
+    }
+  })();
+})();
+</script>
+</body></html>

@@ -170,6 +170,22 @@ label.s{display:grid;grid-template-columns:minmax(120px,10em) 1fr 2em;gap:12px;a
  .site-header .search-wrap{grid-column:1/-1;grid-row:2;width:100%;max-width:none}
  .site-header nav button{padding:9px 8px}
 }
+
+/* CSV import */
+.import-panel{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.import-panel h3{margin:0 0 8px}
+.import-file-label{display:inline-flex;align-items:center;justify-content:center;margin:10px 0;padding:10px 14px;border:1px solid #51436e;border-radius:11px;background:#211b31;color:#e8ddff;font-weight:700;cursor:pointer}
+#import-files{display:block;width:100%;padding:10px;background:#10101a;font-size:.84rem}
+#import-status{margin:10px 0;line-height:1.5}
+.import-summary{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.import-summary>*{padding:6px 9px;border:1px solid var(--line);border-radius:9px;background:#ffffff08;font-size:.82rem}
+.import-samples{max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:11px;padding:7px;margin:8px 0}
+.import-samples>div{display:flex;justify-content:space-between;gap:8px;padding:7px;border-bottom:1px solid #ffffff0c;font-size:.82rem}
+.import-samples>div:last-child{border:0}
+.import-samples small{color:var(--muted);text-align:right}
+#import-confirm{width:100%;margin-top:8px}
+#import-confirm:disabled{opacity:.45;cursor:not-allowed}
+.import-errors{color:#ffb7b7;font-size:.8rem;margin:8px 0}
 </style></head><body><main id="app"></main>
 <script>
 const SUPABASE_URL = 'https://jnuaryyzulxwlknjifva.supabase.co';
@@ -187,6 +203,8 @@ let titleMetaLoading = new Set();
 let allRatings = []; // { user_id, title_id, scores, emotions }
 let allComments = []; // { id, user_id, author_email, title_id, body, contains_spoiler, created_at }
 let myWatchlist = new Set();
+let myWatched = [];
+let pendingImport = [];
 let sessionUser = null;
 let view = 'home', cur = null, filter = 'All', sort = '', draft = null, q = '';
 let note = 'Connecting to Supabase…';
@@ -201,7 +219,7 @@ document.documentElement.dataset.theme = designTheme;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const avg = a => a.length ? a.reduce((x, y) => x + Number(y), 0) / a.length : null;
-const overall = r => avg(Object.values(r.scores || {}));
+const overall = r => r.scores?.Overall != null ? Number(r.scores.Overall) : avg(Object.values(r.scores || {}));
 const titleRatings = id => allRatings.filter(r => r.title_id === id);
 const score = (id, c) => avg(titleRatings(id).map(r => c ? r.scores?.[c] : overall(r)).filter(v => v != null));
 const fmt = v => v == null ? '–' : v.toFixed(1);
@@ -249,7 +267,11 @@ function settingsBox() {
     '<button class="theme-choice ' + (designTheme === 'default' ? 'selected' : '') + '" data-theme="default"><span><b>Default</b><small>Original dark violet design</small></span><span>' + (designTheme === 'default' ? '✓' : '') + '</span></button>' +
     '<button class="theme-choice ' + (designTheme === 'doomsday' ? 'selected' : '') + '" data-theme="doomsday"><span><b>DOOMSDAY</b><small>Green. The arrival has begun.</small></span><span>' + (designTheme === 'doomsday' ? '✓' : '') + '</span></button>' +
     '<button class="theme-choice ' + (designTheme === 'dune' ? 'selected' : '') + '" data-theme="dune"><span><b>DUNE</b><small>Desert shadows, spice and gold.</small></span><span>' + (designTheme === 'dune' ? '✓' : '') + '</span></button>' +
-    '<button class="theme-choice ' + (designTheme === 'newyear' ? 'selected' : '') + '" data-theme="newyear"><span><b>NEW YEAR</b><small>Snow, pine and warm lights.</small></span><span>' + (designTheme === 'newyear' ? '✓' : '') + '</span></button></div>';
+    '<button class="theme-choice ' + (designTheme === 'newyear' ? 'selected' : '') + '" data-theme="newyear"><span><b>NEW YEAR</b><small>Snow, pine and warm lights.</small></span><span>' + (designTheme === 'newyear' ? '✓' : '') + '</span></button>' +
+    '<div class="import-panel"><h3>Import your movie history</h3><p class="m">Bring your ratings, watched films and watchlist from Letterboxd or IMDb. Export CSV files from those services, then select one or more files here.</p>' +
+    '<label class="import-file-label" for="import-files">Choose CSV files</label><input id="import-files" type="file" accept=".csv,text/csv" multiple>' +
+    '<div id="import-status" class="m" aria-live="polite">Your files are read in this browser and are not uploaded to another service.</div><div id="import-preview"></div>' +
+    '<button id="import-confirm" class="main" data-act="import-confirm" disabled>Import selected data</button></div></div>';
 }
 
 function home() {
@@ -273,7 +295,7 @@ function mineView() {
   const mineRs = allRatings.filter(r => r.user_id === sessionUser.id && titles[r.title_id]);
   const counts = {};
   mineRs.forEach(r => (r.emotions || []).forEach(e => counts[e] = (counts[e] || 0) + 1));
-  return `<h2>Your feelings so far</h2>${meter(mineRs)}<div class="chips">${Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([e, n]) => `<span class="card">${esc(e)} × ${n}</span>`).join('') || '<span class="m">Rate a title to see them.</span>'}</div><h2>Watchlist</h2>${[...myWatchlist].filter(i => titles[i]).map(i => card(i)).join('') || '<p class="m">Nothing saved yet.</p>'}<h2>Rated by you</h2>${mineRs.map(r => card(r.title_id)).join('') || '<p class="m">No ratings yet.</p>'}`;
+  return `<h2>Your feelings so far</h2>${meter(mineRs)}<div class="chips">${Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([e, n]) => `<span class="card">${esc(e)} × ${n}</span>`).join('') || '<span class="m">Rate a title to see them.</span>'}</div><h2>Watched</h2>${myWatched.map(x => titles[x.title_id] ? card(x.title_id, x.watched_date ? '· ' + esc(x.watched_date) : '· Imported') : '').join('') || '<p class="m">No watched titles imported yet.</p>'}<h2>Watchlist</h2>${[...myWatchlist].filter(i => titles[i]).map(i => card(i)).join('') || '<p class="m">Nothing saved yet.</p>'}<h2>Rated by you</h2>${mineRs.map(r => card(r.title_id)).join('') || '<p class="m">No ratings yet.</p>'}`;
 }
 
 function detail() {
@@ -403,6 +425,147 @@ async function loadTitleMeta(id) {
   }
 }
 
+
+function parseImportCsv(text) {
+  const rows = [];
+  let row = [], cell = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (ch !== '\r') cell += ch;
+  }
+  if (cell.length || row.length) { row.push(cell); rows.push(row); }
+  if (!rows.length) return [];
+  const headers = rows.shift().map(x => String(x || '').replace(/^\uFEFF/, '').trim());
+  return rows.filter(r => r.some(v => String(v || '').trim())).map(r => {
+    const item = {};
+    headers.forEach((h, i) => { item[h.toLowerCase()] = String(r[i] || '').trim(); });
+    return item;
+  });
+}
+function importType(value) {
+  const t = String(value || '').toLowerCase();
+  return t.includes('tv') || t.includes('series') ? 'TV' : 'Movie';
+}
+function normalizeImportRows(filesData) {
+  const merged = new Map();
+  let sourceSeen = 'Import';
+  for (const file of filesData) {
+    const name = file.name.toLowerCase();
+    const platform = name.includes('letterboxd') || name.includes('diary') || name.includes('watched') ? 'Letterboxd' : 'IMDb';
+    sourceSeen = platform;
+    const watchlistFile = name.includes('watchlist');
+    const diaryFile = name.includes('diary') || name.includes('checkin') || name.includes('watched');
+    const records = parseImportCsv(file.text);
+    for (const r of records) {
+      const title = r.title || r.name || r.original_title || '';
+      if (!title) continue;
+      const yearText = r.year || r['release year'] || '';
+      const year = /^\d{4}/.test(yearText) ? yearText.slice(0, 4) : '';
+      const type = importType(r['title type'] || r.type || r['media type']);
+      const ratingRaw = r['your rating'] || r.rating10 || r.rating || '';
+      let rating = Number(String(ratingRaw).replace(',', '.'));
+      if (!Number.isFinite(rating) || rating <= 0 || rating > 10) rating = null;
+      else if (!r['your rating'] && !r.rating10 && rating <= 5) rating = rating * 2;
+      const dateRaw = r['watched date'] || (diaryFile ? (r.date || r['date watched'] || '') : '');
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(dateRaw) ? dateRaw : '';
+      const isWatchlist = watchlistFile;
+      const isWatched = !isWatchlist && (diaryFile || rating !== null || name.includes('ratings'));
+      const key = normalizeTitle(title) + '|' + year + '|' + type;
+      const old = merged.get(key) || { title, year, type, rating: null, watched: false, watchedDate: '', watchlist: false, source: platform };
+      if (rating !== null) old.rating = rating;
+      old.watched = old.watched || isWatched;
+      old.watchedDate = date || old.watchedDate;
+      old.watchlist = old.watchlist || isWatchlist;
+      old.source = platform;
+      merged.set(key, old);
+    }
+  }
+  return [...merged.values()];
+}
+async function previewImportFiles(fileList) {
+  const status = document.getElementById('import-status');
+  const preview = document.getElementById('import-preview');
+  const confirm = document.getElementById('import-confirm');
+  pendingImport = [];
+  if (!fileList || !fileList.length) { if (status) status.textContent = 'Choose one or more CSV files.'; if (preview) preview.innerHTML = ''; if (confirm) confirm.disabled = true; return; }
+  const files = [...fileList];
+  if (files.some(f => f.size > 10 * 1024 * 1024)) { status.textContent = 'Each CSV must be smaller than 10 MB.'; confirm.disabled = true; return; }
+  try {
+    const data = await Promise.all(files.map(async f => ({ name: f.name, text: await f.text() })));
+    pendingImport = normalizeImportRows(data);
+    const rated = pendingImport.filter(x => x.rating !== null).length;
+    const watched = pendingImport.filter(x => x.watched).length;
+    const watchlist = pendingImport.filter(x => x.watchlist).length;
+    status.textContent = pendingImport.length + ' unique titles found across ' + files.length + ' file(s). Review the summary, then import.';
+    preview.innerHTML = '<div class="import-summary"><b>' + pendingImport.length + ' titles</b><span>' + rated + ' ratings</span><span>' + watched + ' watched</span><span>' + watchlist + ' watchlist</span></div>' +
+      '<div class="import-samples">' + pendingImport.slice(0, 6).map(x => '<div><span>' + esc(x.title) + (x.year ? ' (' + esc(x.year) + ')' : '') + '</span><small>' + esc(x.type) + (x.rating !== null ? ' · ' + fmt(x.rating) + '/10' : '') + (x.watched ? ' · Watched' : '') + (x.watchlist ? ' · Watchlist' : '') + '</small></div>').join('') + '</div>' +
+      (pendingImport.length > 6 ? '<p class="m">Showing 6 of ' + pendingImport.length + ' titles.</p>' : '');
+    confirm.disabled = pendingImport.length === 0;
+    confirm.textContent = 'Import ' + pendingImport.length + ' titles';
+  } catch (error) {
+    pendingImport = [];
+    status.textContent = 'Could not read the selected CSV: ' + error.message;
+    preview.innerHTML = '';
+    confirm.disabled = true;
+  }
+}
+async function commitImport() {
+  if (!requireAuth()) return;
+  if (!pendingImport.length) return;
+  const status = document.getElementById('import-status');
+  const confirm = document.getElementById('import-confirm');
+  if (confirm) { confirm.disabled = true; confirm.textContent = 'Importing…'; }
+  if (status) status.textContent = 'Importing your titles and personal history. Keep this page open…';
+  const existingRatings = new Set(allRatings.filter(r => r.user_id === sessionUser.id).map(r => r.title_id));
+  let addedTitles = 0, addedRatings = 0, addedWatched = 0, addedWatchlist = 0, errors = [];
+  for (const item of pendingImport) {
+    try {
+      let titleId = findExistingTitle(item.title, item.type);
+      if (!titleId) {
+        const slug = normalizeTitle(item.title).slice(0, 72) || 'title';
+        titleId = 'import-' + item.type.toLowerCase() + '-' + slug + '-' + (item.year || 'unknown');
+        const { error } = await sb.from('titles').insert({ id: titleId, name: item.title, type: item.type, created_by: sessionUser.id });
+        if (error && error.code !== '23505') throw error;
+        addedTitles++;
+      }
+      if (item.watched) {
+        const { error } = await sb.from('watched').upsert({ user_id: sessionUser.id, title_id: titleId, watched_date: item.watchedDate || null, source: item.source }, { onConflict: 'user_id,title_id' });
+        if (error) throw error;
+        addedWatched++;
+      }
+      if (item.watchlist) {
+        const { error } = await sb.from('watchlist').upsert({ user_id: sessionUser.id, title_id: titleId }, { onConflict: 'user_id,title_id' });
+        if (error) throw error;
+        addedWatchlist++;
+      }
+      if (item.rating !== null && !existingRatings.has(titleId)) {
+        const { error } = await sb.from('ratings').upsert({ user_id: sessionUser.id, title_id: titleId, scores: { Overall: item.rating }, emotions: [], updated_at: new Date().toISOString() }, { onConflict: 'user_id,title_id' });
+        if (error) throw error;
+        existingRatings.add(titleId);
+        addedRatings++;
+      }
+    } catch (error) {
+      errors.push(item.title + ': ' + (error.message || 'Import failed'));
+    }
+  }
+  pendingImport = [];
+  await loadAllData();
+  const summary = 'Import complete: ' + addedTitles + ' new titles, ' + addedWatched + ' watched entries, ' + addedRatings + ' ratings, ' + addedWatchlist + ' watchlist entries.' + (errors.length ? ' ' + errors.length + ' item(s) could not be imported.' : '');
+  const newStatus = document.getElementById('import-status');
+  if (newStatus) newStatus.textContent = summary;
+  const newPreview = document.getElementById('import-preview');
+  if (newPreview) newPreview.innerHTML = errors.length ? '<div class="import-errors">' + errors.slice(0, 5).map(x => '<div>' + esc(x) + '</div>').join('') + '</div>' : '';
+  const newConfirm = document.getElementById('import-confirm');
+  if (newConfirm) { newConfirm.disabled = true; newConfirm.textContent = 'Import selected data'; }
+}
+
 async function loadAllData() {
   const [tRes, rRes, cRes] = await Promise.all([
     sb.from('titles').select('id, name, type, poster_url').order('created_at', { ascending: true }),
@@ -425,9 +588,14 @@ async function loadAllData() {
   }));
 
   myWatchlist = new Set();
+  myWatched = [];
   if (sessionUser) {
-    const wRes = await sb.from('watchlist').select('title_id').eq('user_id', sessionUser.id);
+    const [wRes, hRes] = await Promise.all([
+      sb.from('watchlist').select('title_id').eq('user_id', sessionUser.id),
+      sb.from('watched').select('title_id, watched_date, source').eq('user_id', sessionUser.id).order('watched_date', { ascending: false })
+    ]);
     if (!wRes.error && wRes.data) wRes.data.forEach(x => myWatchlist.add(x.title_id));
+    if (!hRes.error && hRes.data) myWatched = hRes.data;
   }
   note = sessionUser ? `Signed in as ${sessionUser.email} — synced with Supabase.` : 'Browse freely, or sign in above to save your ratings and comments.';
   render();
@@ -515,6 +683,7 @@ document.addEventListener('click', async e => {
   }
   if (d.view) { view = d.view; cur = null; profileOpen = false; settingsOpen = false; render(); }
   else if (d.act == 'profile') { profileOpen = !profileOpen; settingsOpen = false; render(); }
+  else if (d.act == 'import-confirm') { await commitImport(); }
   else if (d.act == 'settings') { settingsOpen = !settingsOpen; profileOpen = false; render(); }
   else if (d.open) open_(d.open);
   else if (d.f) { filter = d.f; render(); }
@@ -582,7 +751,8 @@ document.addEventListener('click', async e => {
     const status = $('#saved');
     if (!requireAuth(status)) return;
     if (!Object.keys(draft.scores).length) { if (status) status.textContent = 'Move at least one slider first.'; return; }
-    const payload = { user_id: sessionUser.id, title_id: cur, scores: { ...draft.scores }, emotions: [...draft.emotions], updated_at: new Date().toISOString() };
+    const nativeScores = { ...draft.scores }; delete nativeScores.Overall;
+    const payload = { user_id: sessionUser.id, title_id: cur, scores: nativeScores, emotions: [...draft.emotions], updated_at: new Date().toISOString() };
     const { error } = await sb.from('ratings').upsert(payload, { onConflict: 'user_id,title_id' });
     if (error) { if (status) status.textContent = 'Error: ' + error.message; return; }
     await loadAllData();
@@ -633,6 +803,11 @@ document.addEventListener('input', e => {
     e.target.parentElement.querySelector('b').textContent = e.target.value;
     e.target.style.setProperty('--range-progress', ((+e.target.value - 1) / 9 * 100) + '%');
   }
+});
+
+
+document.addEventListener('change', e => {
+  if (e.target && e.target.id === 'import-files') previewImportFiles(e.target.files);
 });
 
 sb.auth.onAuthStateChange(async (_event, session) => {

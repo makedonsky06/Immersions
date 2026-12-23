@@ -140,6 +140,21 @@ label.s{display:grid;grid-template-columns:minmax(120px,10em) 1fr 2em;gap:12px;a
 #snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:200;display:none}
 :root[data-theme="newyear"] #snow{display:block}
 @media(prefers-reduced-motion:reduce){:root[data-theme="newyear"] #snow{display:none}}
+
+/* Keep the search field above dropdown panels and give it a dedicated hit area. */
+.site-header{display:grid;grid-template-columns:minmax(150px,1fr) minmax(180px,min(40vw,560px)) auto;align-items:center;gap:20px}
+.site-header .search-wrap{position:relative;z-index:100;isolation:isolate;min-width:180px;pointer-events:auto}
+.site-header .search-wrap #q{position:relative;z-index:2;display:block;width:100%;pointer-events:auto}
+.site-header .search-wrap .search-icon{z-index:3;pointer-events:none}
+.site-header nav{position:relative;z-index:10;display:flex;align-items:center;justify-content:flex-end;width:max-content;max-width:100%;margin:0 0 0 auto}
+.site-header .site-settings-wrap,.site-header .profile-wrap{position:relative;z-index:10}
+.site-header .settings-panel,.site-header .profile-panel{z-index:60}
+@media(max-width:700px){
+ .site-header{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+ .site-header .site-brand{flex:1 1 auto}
+ .site-header .search-wrap{order:3;flex:1 1 100%;max-width:none;min-width:0}
+ .site-header nav{order:2;display:flex;width:auto;flex:1 1 auto;justify-content:flex-end;margin:0}
+}
 </style></head><body><main id="app"></main>
 <script>
 const SUPABASE_URL = 'https://jnuaryyzulxwlknjifva.supabase.co';

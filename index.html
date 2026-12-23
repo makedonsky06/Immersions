@@ -178,7 +178,7 @@ label.s{display:grid;grid-template-columns:minmax(120px,10em) 1fr 2em;gap:12px;a
 #import-files{display:block;width:100%;padding:10px;background:#10101a;font-size:.84rem}
 #import-status{margin:10px 0;line-height:1.5}
 .import-summary{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.import-summary>*{padding:6px 9px;border:1px solid var(--line);border-radius:9px;background:#ffffff08;font-size:.82rem}
+.whitelist-panel{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}.whitelist-row{padding:8px 0;border-bottom:1px solid #ffffff10;font-size:.84rem;overflow-wrap:anywhere}.whitelist-row button{padding:6px 9px;font-size:.78rem}.import-summary>*{padding:6px 9px;border:1px solid var(--line);border-radius:9px;background:#ffffff08;font-size:.82rem}
 .import-samples{max-height:190px;overflow:auto;border:1px solid var(--line);border-radius:11px;padding:7px;margin:8px 0}
 .import-samples>div{display:flex;justify-content:space-between;gap:8px;padding:7px;border-bottom:1px solid #ffffff0c;font-size:.82rem}
 .import-samples>div:last-child{border:0}
@@ -206,6 +206,8 @@ let myWatchlist = new Set();
 let myWatched = [];
 let pendingImport = [];
 let sessionUser = null;
+let allowedUsers = [];
+const ADMIN_USER_ID = '1ef336e1-e400-4777-bcd1-7a363cdb4d28';
 let view = 'home', cur = null, filter = 'All', sort = '', draft = null, q = '';
 let note = 'Connecting to Supabase…';
 let suggestionTimer = null;
@@ -251,14 +253,12 @@ function card(id, extra = '') {
 }
 
 function authBox() {
-  if (sessionUser) {
-    return `<div class="card"><div class="row"><div><b>Signed in</b><div class="m">${esc(sessionUser.email)}</div><div class="m">Synced with Supabase</div></div><button data-act="signout">Sign out</button></div></div>`;
-  }
-  return `<div class="card"><h3>Sign in or create an account</h3><p class="m">Sign in with email to save ratings, emotions, watchlists, and comments.</p>
+  if (sessionUser) return `<div class="card"><div class="row"><div><b>Signed in</b><div class="m">${esc(sessionUser.email)}</div><div class="m">Private member access</div></div><button data-act="signout">Sign out</button></div></div>`;
+  return `<div class="card"><h2>Immersion is private</h2><p class="m">This is a members-only space. Sign in with an email address already approved by the owner. New accounts are available by invitation only.</p>
     <button class="google-login" type="button" data-act="google-login"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.9l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44Z"/><path fill="#4A90E2" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.3H5.8a20 20 0 0 0 0 17.8l6.8-5.3Z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8A19.4 19.4 0 0 0 24 4 20 20 0 0 0 5.8 15.1l6.8 5.3C14.2 15.6 18.7 12 24 12Z"/></svg>Continue with Google</button>
-    <div class="auth-divider"><span>or continue with email</span></div>
-    <div class="auth-grid"><input id="auth-email" type="email" placeholder="you@example.com"><input id="auth-pass" type="password" placeholder="Password (6+ chars)"></div>
-    <div class="chips"><button class="main" data-act="signin">Sign in</button><button data-act="signup">Create account</button><span id="auth-msg" class="m"></span></div></div>`;
+    <div class="auth-divider"><span>or sign in with email</span></div>
+    <div class="auth-grid"><input id="auth-email" type="email" placeholder="you@example.com"><input id="auth-pass" type="password" placeholder="Password"></div>
+    <div class="chips"><button class="main" data-act="signin">Sign in</button><span id="auth-msg" class="m"></span></div></div>`;
 }
 
 
@@ -271,7 +271,7 @@ function settingsBox() {
     '<div class="import-panel"><h3>Import your movie history</h3><p class="m">Bring your ratings, watched films and watchlist from Letterboxd or IMDb. Export CSV files from those services, then select one or more files here.</p>' +
     '<label class="import-file-label" for="import-files">Choose CSV files</label><input id="import-files" type="file" accept=".csv,text/csv" multiple>' +
     '<div id="import-status" class="m" aria-live="polite">Your files are read in this browser and are not uploaded to another service.</div><div id="import-preview"></div>' +
-    '<button id="import-confirm" class="main" data-act="import-confirm" disabled>Import selected data</button></div></div>';
+    '<button id="import-confirm" class="main" data-act="import-confirm" disabled>Import selected data</button></div>' + (sessionUser && sessionUser.id === ADMIN_USER_ID ? '<div class="whitelist-panel"><h3>Access whitelist</h3><p class="m">Only these email addresses can sign in. Add someone here before they try Google Login.</p><div class="auth-grid"><input id="whitelist-email" type="email" placeholder="new.member@example.com"><button class="main" data-act="whitelist-add">Add member</button></div><div id="whitelist-status" class="m" aria-live="polite"></div>' + allowedUsers.map(email => '<div class="row whitelist-row"><span>' + esc(email) + '</span>' + (email === 'makedonsky133@gmail.com' ? '<span class="m">Owner</span>' : '<button data-act="whitelist-remove" data-email="' + esc(email) + '">Remove</button>') + '</div>').join('') + '</div>' : '') + '</div></div>';
 }
 
 function home() {
@@ -391,6 +391,7 @@ async function searchSuggestions(query) {
 function render() {
   const keep = {};
   ['msg', 'newname', 'auth-email'].forEach(i => { const e = $('#' + i); if (e) keep[i] = e.value; });
+  if (!sessionUser) { $('#app').innerHTML = '<header class="site-header"><div class="site-brand"><h1>Immersion</h1></div></header>' + authBox(); return; }
   $('#app').innerHTML = `<header class="site-header"><div class="site-brand"><button class="brand-home" data-view="home" aria-label="Go to Immersion home" title="Go to home"><h1>Immersion</h1></button></div><div class="search-wrap"><input id="q" placeholder="Search" value="${esc(q)}" aria-label="Search movies and TV shows"><svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg><div id="search-suggestions" class="suggestions" role="listbox" aria-label="Search suggestions"></div></div><nav>${[['top', 'Top charts', 'Top charts'], ['mine', 'My diary', 'My diary']].map(([v, l, label]) => `<button data-view="${v}" aria-label="${label}" title="${label}" class="${v == view ? 'on' : ''}">${l}</button>`).join('')}${view == 'detail' ? '<button data-view="home" class="nav-back" aria-label="Back" title="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"></path><path d="m12 19-7-7 7-7"></path></svg></button>' : ''}<div class="site-settings-wrap"><button class="settings-button" data-act="settings" aria-label="Settings" title="Settings">⚙ <span>Settings</span></button>${settingsOpen ? settingsBox() : ""}</div><div class="profile-wrap"><button class="profile-button" data-act="profile" aria-label="Profile" title="Profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path></svg></button>${profileOpen ? `<div class="profile-panel">${authBox()}</div>` : ''}</div></nav></header>${view == 'home' ? home() : view == 'top' ? top_() : view == 'mine' ? mineView() : detail()}<div class="m" style="text-align:center;margin-top:34px;font-size:.78rem">Movie and TV information provided by TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</div>`;
   ['msg', 'newname', 'auth-email'].forEach(i => { const e = $('#' + i); if (e && keep[i]) e.value = keep[i]; });
 }
@@ -569,6 +570,25 @@ async function commitImport() {
 }
 
 async function loadAllData() {
+  allowedUsers = [];
+  if (!sessionUser) {
+    titles = {}; allRatings = []; allComments = []; myWatchlist = new Set(); myWatched = [];
+    note = 'Sign in with an approved account to access Immersion.';
+    render();
+    return;
+  }
+  const { data: access, error: accessError } = await sb.rpc('is_current_user_allowed');
+  if (accessError || access !== true) {
+    sessionUser = null;
+    await sb.auth.signOut();
+    note = 'This account is not on the Immersion access list. Ask the owner for an invitation.';
+    render();
+    return;
+  }
+  if (sessionUser.id === ADMIN_USER_ID) {
+    const { data: members } = await sb.from('allowed_users').select('email').order('email');
+    allowedUsers = (members || []).map(x => x.email);
+  }
   const [tRes, rRes, cRes] = await Promise.all([
     sb.from('titles').select('id, name, type, poster_url').order('created_at', { ascending: true }),
     sb.from('ratings').select('user_id, title_id, scores, emotions'),
@@ -588,20 +608,18 @@ async function loadAllData() {
       if (result.poster) posterLookup[id] = result.poster;
     } catch (_) {}
   }));
-
   myWatchlist = new Set();
   myWatched = [];
-  if (sessionUser) {
-    const [wRes, hRes] = await Promise.all([
-      sb.from('watchlist').select('title_id').eq('user_id', sessionUser.id),
-      sb.from('watched').select('title_id, watched_date, source').eq('user_id', sessionUser.id).order('watched_date', { ascending: false })
-    ]);
-    if (!wRes.error && wRes.data) wRes.data.forEach(x => myWatchlist.add(x.title_id));
-    if (!hRes.error && hRes.data) myWatched = hRes.data;
-  }
-  note = sessionUser ? `Signed in as ${sessionUser.email} — synced with Supabase.` : 'Browse freely, or sign in above to save your ratings and comments.';
+  const [wRes, hRes] = await Promise.all([
+    sb.from('watchlist').select('title_id').eq('user_id', sessionUser.id),
+    sb.from('watched').select('title_id, watched_date, source').eq('user_id', sessionUser.id).order('watched_date', { ascending: false })
+  ]);
+  if (!wRes.error && wRes.data) wRes.data.forEach(x => myWatchlist.add(x.title_id));
+  if (!hRes.error && hRes.data) myWatched = hRes.data;
+  note = `Signed in as ${sessionUser.email} — private member access enabled.`;
   render();
 }
+
 
 function requireAuth(msgEl) {
   if (sessionUser) return true;
@@ -704,19 +722,34 @@ document.addEventListener('click', async e => {
     });
     if (error && msg) msg.textContent = error.message;
   }
-  else if (d.act == 'signin' || d.act == 'signup') {
+  else if (d.act == 'signin') {
     const email = ($('#auth-email')?.value || '').trim();
     const password = $('#auth-pass')?.value || '';
     const msg = $('#auth-msg');
-    if (!email || password.length < 6) { if (msg) msg.textContent = 'Enter email and a 6+ char password.'; return; }
-    if (msg) msg.textContent = 'Working…';
-    const res = d.act == 'signin'
-      ? await sb.auth.signInWithPassword({ email, password })
-      : await sb.auth.signUp({ email, password });
-    if (res.error) { if (msg) msg.textContent = res.error.message; return; }
-    if (d.act == 'signup' && !res.data.session) {
-      if (msg) msg.textContent = 'Check your email to confirm your account, then sign in.';
-    }
+    if (!email || !password) { if (msg) msg.textContent = 'Enter your email and password.'; return; }
+    if (msg) msg.textContent = 'Signing in…';
+    const res = await sb.auth.signInWithPassword({ email, password });
+    if (res.error && msg) msg.textContent = res.error.message;
+  }
+  else if (d.act == 'whitelist-add') {
+    if (!sessionUser || sessionUser.id !== ADMIN_USER_ID) return;
+    const email = ($('#whitelist-email')?.value || '').trim().toLowerCase();
+    const status = $('#whitelist-status');
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) { if (status) status.textContent = 'Enter a valid email address.'; return; }
+    const { error } = await sb.from('allowed_users').insert({ email, added_by: sessionUser.id });
+    if (error) { if (status) status.textContent = error.code === '23505' ? 'This email is already on the list.' : error.message; return; }
+    allowedUsers = [...new Set([...allowedUsers, email])].sort();
+    render();
+  }
+  else if (d.act == 'whitelist-remove') {
+    if (!sessionUser || sessionUser.id !== ADMIN_USER_ID) return;
+    const email = el.dataset.email || '';
+    if (!email || email === 'makedonsky133@gmail.com') return;
+    const { error } = await sb.from('allowed_users').delete().eq('email', email);
+    const status = $('#whitelist-status');
+    if (error) { if (status) status.textContent = error.message; return; }
+    allowedUsers = allowedUsers.filter(x => x !== email);
+    render();
   }
   else if (d.act == 'signout') {
     await sb.auth.signOut();

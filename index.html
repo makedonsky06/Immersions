@@ -648,9 +648,12 @@ sb.auth.onAuthStateChange(async (_event, session) => {
   await loadAllData();
 })();
 </script><canvas id="snow" aria-hidden="true"></canvas>
-<div id="xmas"><button id="xm-music" type="button">♪ Music: off</button><button id="xm-man" type="button">⛄ Build snowman</button><button id="xm-clear" type="button">Clear</button></div>
+<div id="xmas"><button id="xm-music" type="button">♪ Music: off</button><button id="xm-man" type="button">⛄ Build snowman</button><button id="xm-gun" type="button">🔫 Shotgun: off</button><button id="xm-clear" type="button">Clear</button></div>
 <style>
-#xmas{display:none;position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:210;gap:6px}
+#xmas button{pointer-events:auto}
+.gunmode .snowman{cursor:crosshair}
+.bit{position:fixed;width:9px;height:9px;border-radius:50%;background:#fff;pointer-events:none;z-index:220}
+#xmas{display:none;flex-wrap:wrap;justify-content:flex-end;left:12px;pointer-events:none;position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:210;gap:6px}
 :root[data-theme="newyear"] #xmas{display:flex}
 .snowman{display:none;position:fixed;width:90px;height:140px;z-index:205;cursor:grab;touch-action:none;user-select:none}
 :root[data-theme="newyear"] .snowman{display:block}
@@ -718,6 +721,36 @@ sb.auth.onAuthStateChange(async (_event, session) => {
     man.insertAdjacentHTML('beforeend', PARTS[step++]);
   };
   document.getElementById('xm-clear').onclick = () => { document.querySelectorAll('.snowman').forEach(e => e.remove()); man = null; };
+
+  // Shotgun: while on, tapping a snowman bursts it into snow
+  const gun = document.getElementById('xm-gun');
+  let armed = false, sfx = null;
+  gun.onclick = () => {
+    armed = !armed;
+    gun.textContent = '🔫 Shotgun: ' + (armed ? 'on' : 'off');
+    document.documentElement.classList.toggle('gunmode', armed);
+  };
+  function bang() {
+    sfx = sfx || new (window.AudioContext || window.webkitAudioContext)();
+    const b = sfx.createBuffer(1, sfx.sampleRate * 0.3, sfx.sampleRate), d = b.getChannelData(0);
+    for (let k = 0; k < d.length; k++) d[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / d.length, 3) * 0.4;
+    const src = sfx.createBufferSource(); src.buffer = b; src.connect(sfx.destination); src.start();
+  }
+  addEventListener('pointerdown', e => {
+    const hit = armed && on() && e.target.closest('.snowman');
+    if (!hit) return;
+    e.stopPropagation(); e.preventDefault();
+    bang();
+    if (hit === man) man = null;
+    hit.remove();
+    for (let k = 0; k < 40; k++) {
+      const bit = document.createElement('i'), a = Math.random() * 6.28, r = 40 + Math.random() * 110;
+      bit.className = 'bit';
+      bit.style.left = e.clientX + 'px'; bit.style.top = e.clientY + 'px';
+      document.body.appendChild(bit);
+      bit.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r + 60}px)`, opacity: 0 }], 700).onfinish = () => bit.remove();
+    }
+  }, true);
 
   // Jingle Bells (public domain), played by the browser, no audio file needed
   const NOTES = 'E E E- E E E- E G C D E--- F F F F F E E E E D D E D- G-'.split(' ');

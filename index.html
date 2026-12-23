@@ -57,6 +57,43 @@ label.s{display:grid;grid-template-columns:minmax(120px,10em) 1fr 2em;gap:12px;a
 .level-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
 .level-controls .m{font-size:.82rem}.level-next{min-width:120px}.level-cast-extra{margin-top:12px}.level-score-card{max-width:900px}.level-rating-layout{max-width:1050px}.level-discussion{margin-top:24px}
 @media(max-width:700px){.settings-button{padding:9px 11px}.settings-button span{display:none}.settings-panel{right:-4px}.level-panel{max-height:calc(100dvh - 275px);min-height:54vh}.level-panel .detail-hero{min-height:0}.level-tabs{gap:6px}.level-tab{min-width:100px;padding:9px}.level-controls{position:sticky;bottom:0;padding:10px 0;background:linear-gradient(0deg,var(--bg) 70%,transparent)}}
+
+/* Header hit-area fix: keep search separate from navigation/settings. */
+.site-header{display:grid;grid-template-columns:auto minmax(220px,560px) auto;align-items:center;gap:clamp(10px,2vw,20px)}
+.site-header .search-wrap{grid-column:2;grid-row:1;position:relative;z-index:45;min-width:0;width:100%;max-width:560px;margin:0}
+.site-header nav{grid-column:3;grid-row:1;display:flex;align-items:center;gap:2px;position:relative;z-index:20;min-width:max-content;margin:0}
+.site-settings-wrap{position:relative;z-index:20}
+.site-header .search-wrap #q{position:relative;z-index:2;pointer-events:auto}
+.site-header .search-wrap .search-icon{z-index:3;pointer-events:none}
+.settings-panel{z-index:25}
+@media(max-width:760px){
+ .site-header{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:10px}
+ .site-header .site-brand{grid-column:1;grid-row:1}
+ .site-header nav{grid-column:2;grid-row:1;gap:0}
+ .site-header .search-wrap{grid-column:1/-1;grid-row:2;max-width:none;width:100%;z-index:45}
+ .site-header nav button{padding:9px 10px}
+}
+/* Vertical, scroll-snapped level journey */
+.detail-levels{display:grid;grid-template-columns:148px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:20px;row-gap:12px;height:calc(100dvh - 150px);min-height:520px;margin:18px 0 22px}
+.level-progress{grid-column:1/-1;grid-row:1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0}
+.level-tabs{grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:stretch;gap:9px;overflow:visible;padding:0;align-self:start}
+.level-tab{width:100%;min-width:0;flex:none;padding:13px 12px;border-radius:12px;background:#11111b;color:var(--muted);border:1px solid var(--line);text-align:left}
+.level-tab b{display:block;font-size:.76rem;letter-spacing:.07em}.level-tab small{display:block;margin-top:4px;font-size:.7rem;line-height:1.3;white-space:normal}
+.level-scroll{grid-column:2;grid-row:2;min-width:0;height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scroll-behavior:smooth;scroll-snap-type:y mandatory;scroll-padding-top:2px;scrollbar-width:thin}
+.level-panel{display:block;min-height:100%;max-height:none;overflow:visible;padding:2px 3px 18px;overscroll-behavior:contain;scroll-snap-align:start;scroll-snap-stop:always}
+.level-panel.active{animation:levelEnter .28s ease both}
+.level-panel .detail-hero{margin:0;min-height:360px}
+.level-controls{display:none}
+@media(max-width:760px){
+ .detail-levels{grid-template-columns:104px minmax(0,1fr);column-gap:10px;height:calc(100dvh - 170px);min-height:480px}
+ .level-tab{padding:10px 8px}.level-tab b{font-size:.68rem}.level-tab small{font-size:.65rem}
+ .level-panel .detail-hero{min-height:0;flex-direction:column;align-items:flex-start}
+ .level-panel .detail-poster{width:min(42vw,170px);height:auto}
+}
+@media(max-width:430px){
+ .detail-levels{grid-template-columns:88px minmax(0,1fr);column-gap:8px}
+ .level-tab{padding:9px 6px}.level-tab b{font-size:.62rem}.level-tab small{font-size:.6rem}
+}
 </style></head><body><main id="app"></main>
 <script>
 const SUPABASE_URL = 'https://jnuaryyzulxwlknjifva.supabase.co';
@@ -188,12 +225,36 @@ function detail() {
   const scores = '<div class="card level-score-card"><h3>Everyone’s scores (' + rs.length + ')</h3>' + ['', ...CATS].map(c => '<div class="row"><span>' + (c || 'Overall') + '</span><b>' + fmt(score(cur, c)) + '</b></div>').join('') + meter(rs) + ratingDistribution + '</div>';
   const ratingEditor = '<section class="rating-editor-grid level-rating-layout"><div class="card emotion-editor"><div class="editor-heading"><div><span class="editor-kicker">THE FEELING</span><h3>How did it make you feel?</h3></div><span class="editor-icon">♡</span></div><p class="m editor-hint">Choose every emotion that fits.</p><div class="emotion-group"><span class="emotion-label">Positive</span><div class="emotion-options">' + POS.map(e => '<button class="p emotion-chip ' + (draft.emotions.includes(e) ? 'on' : '') + '" data-e="' + esc(e) + '">' + e + '</button>').join('') + '</div></div><div class="emotion-group"><span class="emotion-label">Negative</span><div class="emotion-options">' + NEG.map(e => '<button class="n emotion-chip ' + (draft.emotions.includes(e) ? 'on' : '') + '" data-e="' + esc(e) + '">' + e + '</button>').join('') + '</div></div></div><div class="card rating-editor"><div class="editor-heading"><div><span class="editor-kicker">THE SCORE</span><h3>Your rating</h3></div><span class="editor-icon">✦</span></div><p class="m editor-hint">Rate each part from 1 to 10.</p><div class="rating-sliders">' + CATS.map((c, i) => { const value = draft.scores[c] || 5; return '<label class="s ' + (i === 4 ? 'wide' : '') + '"><span>' + c + '</span><b>' + value + '</b><input type="range" min="1" max="10" value="' + value + '" style="--range-progress:' + ((value - 1) / 9 * 100) + '%" data-cat="' + esc(c) + '" aria-label="' + esc(c) + ' score"></label>'; }).join('') + '</div><p class="m editor-footnote">Only ratings you change are counted.</p></div></section><div class="rating-save-row"><button class="main" data-act="save">Save rating</button><span id="saved" class="m"></span></div>';
   const discussion = '<div class="level-discussion"><h3>Discussion</h3>' + (msgs.map(m => '<div class="card"><b>' + esc(who(m)) + '</b>' + (m.contains_spoiler ? '<details><summary>Spoiler, tap to read</summary>' + esc(m.body) + '</details>' : '<div>' + esc(m.body) + '</div>') + '</div>').join('') || '<p class="m">No comments yet. Say what you thought.</p>') + '<textarea id="msg" rows="3" maxlength="600" placeholder="What did you think?"></textarea><div class="row"><label><input type="checkbox" id="sp"> Contains spoilers</label><button class="main" data-act="post">Post</button></div></div>';
-  const panels = '<div class="level-panel ' + (detailLevel === 0 ? 'active' : '') + '" data-level-panel="0">' + intro + '</div>' +
-    '<div class="level-panel ' + (detailLevel === 1 ? 'active' : '') + '" data-level-panel="1">' + castSection + '<div class="card level-cast-extra"><h3>Behind the story</h3><p class="m">' + (directorLabel ? esc(directorLabel) : 'Creator and director information') + '</p><p class="m">' + (metaLine.filter(x => ![year, runtime].includes(x)).map(esc).join(' · ') || 'Genres and details will appear here when available.') + '</p></div></div>' +
-    '<div class="level-panel ' + (detailLevel === 2 ? 'active' : '') + '" data-level-panel="2">' + scores + '</div>' +
-    '<div class="level-panel ' + (detailLevel === 3 ? 'active' : '') + '" data-level-panel="3">' + ratingEditor + discussion + '</div>';
-  return '<div class="detail-levels"><div class="level-progress"><span class="level-progress-label">YOUR IMMERSION JOURNEY</span><span class="m">LEVEL 0' + (detailLevel + 1) + ' / 04</span></div><div class="level-tabs" role="navigation" aria-label="Movie page levels">' + tabs + '</div>' + panels + '<div class="level-controls"><button data-level="' + Math.max(0, detailLevel - 1) + '" ' + (detailLevel === 0 ? 'disabled' : '') + '>← Previous</button><span class="m">Move through the story, one level at a time.</span><button class="main level-next" data-level="' + Math.min(3, detailLevel + 1) + '" ' + (detailLevel === 3 ? 'disabled' : '') + '>' + (detailLevel === 3 ? 'End of levels' : 'Next level →') + '</button></div></div>';
+  const panels = '<div class="level-panel active" data-level-panel="0">' + intro + '</div>' +
+    '<div class="level-panel" data-level-panel="1">' + castSection + '<div class="card level-cast-extra"><h3>Behind the story</h3><p class="m">' + (directorLabel ? esc(directorLabel) : 'Creator and director information') + '</p><p class="m">' + (metaLine.filter(x => ![year, runtime].includes(x)).map(esc).join(' · ') || 'Genres and details will appear here when available.') + '</p></div></div>' +
+    '<div class="level-panel" data-level-panel="2">' + scores + '</div>' +
+    '<div class="level-panel" data-level-panel="3">' + ratingEditor + discussion + '</div>';
+  return '<div class="detail-levels"><div class="level-progress"><span class="level-progress-label">YOUR IMMERSION JOURNEY</span><span class="m" id="level-progress-text">LEVEL 0' + (detailLevel + 1) + ' / 04</span></div><div class="level-tabs" role="navigation" aria-label="Movie page levels">' + tabs + '</div><div class="level-scroll" id="level-scroll">' + panels + '</div></div>';
 }
+function updateLevelIndicator() {
+  const container = document.querySelector('.level-scroll');
+  if (!container) return;
+  const panels = [...container.querySelectorAll('[data-level-panel]')];
+  if (!panels.length) return;
+  const top = container.getBoundingClientRect().top;
+  let nearest = 0, distance = Infinity;
+  panels.forEach((panel, index) => {
+    const d = Math.abs(panel.getBoundingClientRect().top - top);
+    if (d < distance) { distance = d; nearest = index; }
+  });
+  detailLevel = nearest;
+  document.querySelectorAll('.level-tab').forEach((tab, index) => {
+    tab.classList.toggle('active', index === nearest);
+    tab.setAttribute('aria-current', index === nearest ? 'step' : 'false');
+  });
+  const label = document.getElementById('level-progress-text');
+  if (label) label.textContent = 'LEVEL 0' + (nearest + 1) + ' / 04';
+}
+
+document.addEventListener('scroll', e => {
+  if (e.target && e.target.id === 'level-scroll') updateLevelIndicator();
+}, true);
+
 function paintSuggestions(items) {
   const box = $('#search-suggestions');
   if (!box) return;
@@ -317,6 +378,7 @@ document.addEventListener('error', async e => {
   img.replaceWith(fallback);
 }, true);
 document.addEventListener('click', async e => {
+  if (e.target.closest('.search-wrap')) { settingsOpen = false; profileOpen = false; document.querySelector('.settings-panel')?.remove(); }
   const openTrailerModal = e.target.closest('.trailer-modal');
   if (openTrailerModal && (e.target === openTrailerModal || e.target.closest('[data-trailer-close]'))) {
     openTrailerModal.remove();
@@ -341,7 +403,15 @@ document.addEventListener('click', async e => {
     render();
     return;
   }
-  if (d.level !== undefined) { detailLevel = Math.max(0, Math.min(3, Number(d.level) || 0)); render(); return; }
+  if (d.level !== undefined) {
+    const level = Math.max(0, Math.min(3, Number(d.level) || 0));
+    const container = document.querySelector('.level-scroll');
+    const panel = document.querySelector('[data-level-panel="' + level + '"]');
+    if (container && panel) container.scrollTo({ top: panel.offsetTop - container.offsetTop, behavior: 'smooth' });
+    detailLevel = level;
+    updateLevelIndicator();
+    return;
+  }
   if (d.suggestionId) {
     const existingId = findExistingTitle(d.suggestionName, d.suggestionType);
     if (existingId) { q = ''; $('#search-suggestions')?.classList.remove('show'); open_(existingId); return; }
@@ -461,6 +531,8 @@ document.addEventListener('keydown', e => {
 
 document.addEventListener('input', e => {
   if (e.target.id == 'q') {
+    settingsOpen = false;
+    profileOpen = false;
     q = e.target.value;
     if (view !== 'home') { view = 'home'; cur = null; }
     const p = e.target.selectionStart;

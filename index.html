@@ -39,6 +39,27 @@ label.s{display:grid;grid-template-columns:minmax(120px,10em) 1fr 2em;gap:12px;a
 :root[data-theme="doomsday"] .rating-editor input[type=range]::-moz-range-thumb{background:#35d66b}
 :root[data-theme="doomsday"] .dist-fill{background:linear-gradient(90deg,#168b42,#55e77d)}
 :root[data-theme="doomsday"] .detail-hero{background:linear-gradient(90deg,#07110d 0%,#07110de8 38%,#07110d80 100%),linear-gradient(0deg,#07110d 0%,transparent 75%),var(--panel)}
+
+:root[data-theme="dune"]{color-scheme:dark;--bg:#15100b;--panel:#21180f;--panel2:#2d2115;--ink:#f7e8ca;--muted:#bba783;--line:#59432a;--purple:#d5a64e;--purple2:#98672b}
+:root[data-theme="dune"] body{background:radial-gradient(ellipse at 50% -20%,#59401e 0,transparent 54%),var(--bg)}
+:root[data-theme="dune"] #app>h1:before{background:linear-gradient(145deg,#f3d28b,#a96e2c);box-shadow:0 0 30px #d5a64e55}
+:root[data-theme="dune"] button.on,:root[data-theme="dune"] .main{background:linear-gradient(135deg,#e4bd70,#98672b);color:#1b1208;border-color:transparent;box-shadow:0 5px 18px #98672b44}
+:root[data-theme="dune"] nav button.on{background:#4a351c;color:#ffedc9}
+:root[data-theme="dune"] input:focus,:root[data-theme="dune"] textarea:focus,:root[data-theme="dune"] select:focus{border-color:#d5a64e;box-shadow:0 0 0 3px #d5a64e22}
+:root[data-theme="dune"] .cast-grid{scrollbar-color:#d5a64e var(--line)}
+:root[data-theme="dune"] .cast-grid::-webkit-scrollbar-thumb{background:#d5a64e}
+:root[data-theme="dune"] .score{color:#f2d18e}
+:root[data-theme="dune"] .editor-kicker{color:#e8c47c}
+:root[data-theme="dune"] .editor-icon{background:#d5a64e1c;color:#f1d08f}
+:root[data-theme="dune"] .rating-editor label.s b{background:#4a351c;color:#ffedc9}
+:root[data-theme="dune"] .rating-editor input[type=range]{background:linear-gradient(90deg,#98672b 0%,#e4bd70 var(--range-progress),#59432a var(--range-progress),#59432a 100%)}
+:root[data-theme="dune"] .rating-editor input[type=range]::-webkit-slider-thumb{background:#d5a64e}
+:root[data-theme="dune"] .rating-editor input[type=range]::-moz-range-thumb{background:#d5a64e}
+:root[data-theme="dune"] .dist-fill{background:linear-gradient(90deg,#98672b,#e4bd70)}
+:root[data-theme="dune"] .detail-hero{background:linear-gradient(90deg,#15100b 0%,#15100be8 38%,#15100b80 100%),linear-gradient(0deg,#15100b 0%,transparent 75%),var(--panel)}
+:root[data-theme="dune"] .level-tab.active{background:#4a351c;border-color:#d5a64e;color:#ffedc9}
+:root[data-theme="dune"] .theme-choice.selected{background:#4a351c}
+
 .site-settings-wrap{position:relative}.settings-button{display:inline-flex;align-items:center;gap:7px}
 .settings-panel{position:absolute;right:0;top:calc(100% + 12px);z-index:60;width:min(320px,calc(100vw - 28px));padding:16px;background:#151522;border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 55px #000b}
 .settings-panel h3{margin:0 0 5px}.theme-choice{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:9px;text-align:left}
@@ -74,24 +95,24 @@ label.s{display:grid;grid-template-columns:minmax(120px,10em) 1fr 2em;gap:12px;a
  .site-header nav button{padding:9px 10px}
 }
 /* Vertical, scroll-snapped level journey */
-.detail-levels{display:grid;grid-template-columns:148px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:20px;row-gap:12px;height:calc(100dvh - 150px);min-height:520px;margin:18px 0 22px}
+.detail-levels{display:grid;grid-template-columns:minmax(0,1fr) 148px;grid-template-rows:auto minmax(0,1fr);column-gap:20px;row-gap:12px;height:calc(100dvh - 150px);min-height:520px;margin:18px 0 22px}
 .level-progress{grid-column:1/-1;grid-row:1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0}
-.level-tabs{grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:stretch;gap:9px;overflow:visible;padding:0;align-self:start}
+.level-tabs{grid-column:2;grid-row:2;display:flex;flex-direction:column;align-items:stretch;gap:9px;overflow:visible;padding:0;align-self:start}
 .level-tab{width:100%;min-width:0;flex:none;padding:13px 12px;border-radius:12px;background:#11111b;color:var(--muted);border:1px solid var(--line);text-align:left}
 .level-tab b{display:block;font-size:.76rem;letter-spacing:.07em}.level-tab small{display:block;margin-top:4px;font-size:.7rem;line-height:1.3;white-space:normal}
-.level-scroll{grid-column:2;grid-row:2;min-width:0;height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scroll-behavior:smooth;scroll-snap-type:y mandatory;scroll-padding-top:2px;scrollbar-width:thin}
+.level-scroll{grid-column:1;grid-row:2;min-width:0;height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scroll-behavior:smooth;scroll-snap-type:y mandatory;scroll-padding-top:2px;scrollbar-width:thin}
 .level-panel{display:block;min-height:100%;max-height:none;overflow:visible;padding:2px 3px 18px;overscroll-behavior:contain;scroll-snap-align:start;scroll-snap-stop:always}
 .level-panel.active{animation:levelEnter .28s ease both}
 .level-panel .detail-hero{margin:0;min-height:360px}
 .level-controls{display:none}
 @media(max-width:760px){
- .detail-levels{grid-template-columns:104px minmax(0,1fr);column-gap:10px;height:calc(100dvh - 170px);min-height:480px}
+ .detail-levels{grid-template-columns:minmax(0,1fr) 104px;column-gap:10px;height:calc(100dvh - 170px);min-height:480px}
  .level-tab{padding:10px 8px}.level-tab b{font-size:.68rem}.level-tab small{font-size:.65rem}
  .level-panel .detail-hero{min-height:0;flex-direction:column;align-items:flex-start}
  .level-panel .detail-poster{width:min(42vw,170px);height:auto}
 }
 @media(max-width:430px){
- .detail-levels{grid-template-columns:88px minmax(0,1fr);column-gap:8px}
+ .detail-levels{grid-template-columns:minmax(0,1fr) 88px;column-gap:8px}
  .level-tab{padding:9px 6px}.level-tab b{font-size:.62rem}.level-tab small{font-size:.6rem}
 }
 </style></head><body><main id="app"></main>
@@ -119,7 +140,7 @@ let suggestionRequest = 0;
 let profileOpen = false;
 let settingsOpen = false;
 let detailLevel = 0;
-let designTheme = (() => { try { return localStorage.getItem('immersion-design') === 'doomsday' ? 'doomsday' : 'default'; } catch (_) { return 'default'; } })();
+let designTheme = (() => { try { const saved = localStorage.getItem('immersion-design'); return ['doomsday','dune'].includes(saved) ? saved : 'default'; } catch (_) { return 'default'; } })();
 document.documentElement.dataset.theme = designTheme;
 
 const $ = s => document.querySelector(s);
@@ -171,7 +192,8 @@ function authBox() {
 function settingsBox() {
   return '<div class="settings-panel"><h3>Appearance</h3><p class="m">Choose the atmosphere of Immersion. This setting is saved on this device.</p>' +
     '<button class="theme-choice ' + (designTheme === 'default' ? 'selected' : '') + '" data-theme="default"><span><b>Default</b><small>Original dark violet design</small></span><span>' + (designTheme === 'default' ? '✓' : '') + '</span></button>' +
-    '<button class="theme-choice ' + (designTheme === 'doomsday' ? 'selected' : '') + '" data-theme="doomsday"><span><b>DOOMSDAY</b><small>Green. The arrival has begun.</small></span><span>' + (designTheme === 'doomsday' ? '✓' : '') + '</span></button></div>';
+    '<button class="theme-choice ' + (designTheme === 'doomsday' ? 'selected' : '') + '" data-theme="doomsday"><span><b>DOOMSDAY</b><small>Green. The arrival has begun.</small></span><span>' + (designTheme === 'doomsday' ? '✓' : '') + '</span></button>' +
+    '<button class="theme-choice ' + (designTheme === 'dune' ? 'selected' : '') + '" data-theme="dune"><span><b>DUNE</b><small>Desert shadows, spice and gold.</small></span><span>' + (designTheme === 'dune' ? '✓' : '') + '</span></button></div>';
 }
 
 function home() {
@@ -396,7 +418,7 @@ document.addEventListener('click', async e => {
   const d = el.dataset;
 
   if (d.theme) {
-    designTheme = d.theme === 'doomsday' ? 'doomsday' : 'default';
+    designTheme = ['doomsday','dune'].includes(d.theme) ? d.theme : 'default';
     try { localStorage.setItem('immersion-design', designTheme); } catch (_) {}
     document.documentElement.dataset.theme = designTheme;
     settingsOpen = true;

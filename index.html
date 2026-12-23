@@ -478,7 +478,7 @@ document.addEventListener('click', async e => {
     return;
   }
   if (!e.target.closest('.search-wrap')) $('#search-suggestions')?.classList.remove('show');
-  const el = e.target.closest('[data-view],[data-open],[data-f],[data-sort],[data-e],[data-act],[data-suggestion-id],[data-level],[data-theme]');
+  const el = e.target.closest('[data-view],[data-open],[data-f],[data-sort],[data-e],[data-act],[data-suggestion-id],[data-level],button[data-theme]');
   if (!el) return;
   const d = el.dataset;
 

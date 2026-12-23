@@ -115,6 +115,13 @@ label.s{display:grid;grid-template-columns:minmax(120px,10em) 1fr 2em;gap:12px;a
  .detail-levels{grid-template-columns:minmax(0,1fr) 88px;column-gap:8px}
  .level-tab{padding:9px 6px}.level-tab b{font-size:.62rem}.level-tab small{font-size:.6rem}
 }
+/* Search must stay above the settings popover hit-area. */
+.site-header{grid-template-columns:minmax(150px,1fr) minmax(180px,min(40vw,560px)) auto}
+.site-header .search-wrap{z-index:90;isolation:isolate}
+.site-header .search-wrap #q{position:relative;z-index:2;pointer-events:auto}
+.site-header .search-wrap .search-icon{pointer-events:none}
+.site-header .settings-panel{z-index:60}
+@media(max-width:760px){.site-header{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto}.site-header .search-wrap{grid-column:1/-1;grid-row:2;z-index:90}.site-header nav{grid-column:2;grid-row:1;z-index:20}}
 </style></head><body><main id="app"></main>
 <script>
 const SUPABASE_URL = 'https://jnuaryyzulxwlknjifva.supabase.co';
@@ -399,8 +406,17 @@ document.addEventListener('error', async e => {
   fallback.textContent = '✦';
   img.replaceWith(fallback);
 }, true);
+document.addEventListener('pointerdown', e => {
+  if (e.target.closest('.search-wrap')) {
+    settingsOpen = false;
+    profileOpen = false;
+    document.querySelector('.settings-panel')?.remove();
+    document.querySelector('.profile-panel')?.remove();
+  }
+}, true);
+
 document.addEventListener('click', async e => {
-  if (e.target.closest('.search-wrap')) { settingsOpen = false; profileOpen = false; document.querySelector('.settings-panel')?.remove(); }
+  if (e.target.closest('.search-wrap')) { settingsOpen = false; profileOpen = false; document.querySelector('.settings-panel')?.remove(); document.querySelector('.profile-panel')?.remove(); }
   const openTrailerModal = e.target.closest('.trailer-modal');
   if (openTrailerModal && (e.target === openTrailerModal || e.target.closest('[data-trailer-close]'))) {
     openTrailerModal.remove();
